@@ -520,6 +520,11 @@ export async function registerRoutes(
         body.date = new Date(body.date);
       }
 
+      // Remove fields that shouldn't be passed to the update
+      delete body.id;
+      delete body.createdAt;
+      delete body.updatedAt;
+
       // Fetch YouTube thumbnail if videoUrl is present and thumbnailUrl is missing
       if (body.videoUrl && !body.thumbnailUrl) {
         try {
@@ -550,7 +555,8 @@ export async function registerRoutes(
       res.json(sermon);
     } catch (error) {
       console.error("Update sermon error:", error);
-      res.status(500).json({ error: "Failed to update sermon" });
+      const message = error instanceof Error ? error.message : "Failed to update sermon";
+      res.status(500).json({ error: message });
     }
   });
 
@@ -999,7 +1005,7 @@ export async function registerRoutes(
 
   // ==================== ANALYTICS ROUTES ====================
 
-  // Track page view (public endpoint)
+  // Track page view (public endpoint - kept for backwards compatibility)
   app.post("/api/track/pageview", async (req: Request, res: Response) => {
     try {
       const { pagePath, pageType, resourceId, visitorId } = req.body;
@@ -1015,7 +1021,7 @@ export async function registerRoutes(
         visitorId: visitorId || null,
         userAgent: req.headers['user-agent'] || null,
         referrer: req.headers['referer'] || null,
-        country: null, // Could be added with IP geolocation
+        country: null,
       });
 
       res.status(201).json({ success: true, id: pageView.id });
@@ -1024,18 +1030,111 @@ export async function registerRoutes(
     }
   });
 
-  // Admin: Get analytics overview
-  app.get("/api/admin/analytics", async (req: Request, res: Response) => {
+  // Helper: Fetch data from Umami API
+  async function fetchUmami(endpoint: string) {
+    const umamiUrl = process.env.UMAMI_URL;
+    const apiKey = process.env.UMAMI_API_KEY;
+
+    if (!umamiUrl || !apiKey) {
+      return null;
+    }
+
+    const response = await fetch(`${umamiUrl}${endpoint}`, {
+      headers: {
+        "x-umami-api-key": apiKey,
+        "Accept": "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      console.error(`Umami API error: ${response.status} ${response.statusText} for ${endpoint}`);
+      return null;
+    }
+
+    return response.json();
+  }
+
+  // Admin: Get analytics overview (proxied from Umami)
+  app.get("/api/admin/analytics", authenticateToken, async (req: Request, res: Response) => {
     try {
-      const stats = await storage.getPageViewStats();
-      res.json(stats);
+      const websiteId = process.env.UMAMI_WEBSITE_ID;
+
+      if (!websiteId || !process.env.UMAMI_URL || !process.env.UMAMI_API_KEY) {
+        // Umami not configured — fall back to local DB stats
+        try {
+          const stats = await storage.getPageViewStats();
+          return res.json(stats);
+        } catch {
+          return res.json({
+            totalViews: 0,
+            uniqueVisitors: 0,
+            bounceRate: 0,
+            avgVisitDuration: 0,
+            topPages: [],
+            viewsByDay: [],
+          });
+        }
+      }
+
+      // Time range: last 30 days
+      const endAt = Date.now();
+      const startAt = endAt - 30 * 24 * 60 * 60 * 1000;
+
+      // Fetch stats, pageviews by day, and top pages from Umami in parallel
+      const [statsData, pageviewsData, metricsData] = await Promise.all([
+        fetchUmami(`/api/websites/${websiteId}/stats?startAt=${startAt}&endAt=${endAt}`),
+        fetchUmami(`/api/websites/${websiteId}/pageviews?startAt=${startAt}&endAt=${endAt}&unit=day`),
+        fetchUmami(`/api/websites/${websiteId}/metrics?startAt=${startAt}&endAt=${endAt}&type=url&limit=10`),
+      ]);
+
+      // Build top pages from metrics
+      const topPages = (metricsData || []).map((m: any) => ({
+        pagePath: m.x || m.value || "unknown",
+        pageType: detectPageType(m.x || m.value || ""),
+        views: m.y || m.count || 0,
+      }));
+
+      // Build views by day from pageviews data
+      const viewsByDay = (pageviewsData?.pageviews || []).map((d: any) => ({
+        date: new Date(d.x || d.date).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+        }),
+        views: d.y || d.count || 0,
+      }));
+
+      res.json({
+        totalViews: statsData?.pageviews?.value ?? 0,
+        uniqueVisitors: statsData?.visitors?.value ?? statsData?.uniques?.value ?? 0,
+        bounceRate: statsData?.bounces?.value ?? 0,
+        avgVisitDuration: statsData?.totaltime?.value ?? 0,
+        topPages,
+        viewsByDay,
+      });
     } catch (error) {
+      console.error("Analytics error:", error);
       res.status(500).json({ error: "Failed to fetch analytics" });
     }
   });
 
-  // Admin: Get sermon analytics
-  app.get("/api/admin/analytics/sermons", async (req: Request, res: Response) => {
+  // Admin: Get active visitors (real-time from Umami)
+  app.get("/api/admin/analytics/active", authenticateToken, async (req: Request, res: Response) => {
+    try {
+      const websiteId = process.env.UMAMI_WEBSITE_ID;
+
+      if (!websiteId || !process.env.UMAMI_URL || !process.env.UMAMI_API_KEY) {
+        return res.json({ active: 0 });
+      }
+
+      const data = await fetchUmami(`/api/websites/${websiteId}/active`);
+      res.json({ active: data?.x ?? data ?? 0 });
+    } catch (error) {
+      res.json({ active: 0 });
+    }
+  });
+
+  // Admin: Get sermon analytics (from local DB — not Umami)
+  app.get("/api/admin/analytics/sermons", authenticateToken, async (req: Request, res: Response) => {
     try {
       const analytics = await storage.getSermonAnalytics();
       res.json(analytics);
@@ -1043,6 +1142,17 @@ export async function registerRoutes(
       res.status(500).json({ error: "Failed to fetch sermon analytics" });
     }
   });
+
+  // Helper: Detect page type from URL path
+  function detectPageType(path: string): string {
+    if (path === "/" || path === "") return "home";
+    if (path.startsWith("/sermons/")) return "sermon";
+    if (path === "/sermons") return "sermons";
+    if (path.startsWith("/announcements")) return "announcements";
+    if (path === "/about") return "about";
+    if (path === "/contact") return "contact";
+    return "other";
+  }
 
   return httpServer;
 }

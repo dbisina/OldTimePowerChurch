@@ -59,6 +59,11 @@ import {
   MessageCircle,
   Eye,
   Heart,
+  MoreVertical,
+  Check,
+  X,
+  Play,
+  TrendingDown,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -126,6 +131,8 @@ interface Stats {
 interface AnalyticsData {
   totalViews: number;
   uniqueVisitors: number;
+  bounceRate: number;
+  avgVisitDuration: number;
   topPages: { pagePath: string; pageType: string; views: number }[];
   viewsByDay: { date: string; views: number }[];
 }
@@ -190,6 +197,7 @@ export default function AdminDashboardPage() {
   const [sermonAnalytics, setSermonAnalytics] = useState<SermonAnalytics[]>([]);
   const [pendingComments, setPendingComments] = useState<Comment[]>([]);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [activeVisitors, setActiveVisitors] = useState(0);
 
   // Dialog states
   const [sermonDialogOpen, setSermonDialogOpen] = useState(false);
@@ -328,9 +336,10 @@ export default function AdminDashboardPage() {
     setAnalyticsLoading(true);
     try {
       const headers = getAuthHeaders();
-      const [analyticsRes, sermonAnalyticsRes] = await Promise.all([
+      const [analyticsRes, sermonAnalyticsRes, activeRes] = await Promise.all([
         fetch("/api/admin/analytics", { headers }),
         fetch("/api/admin/analytics/sermons", { headers }),
+        fetch("/api/admin/analytics/active", { headers }),
       ]);
 
       if (analyticsRes.ok) {
@@ -340,6 +349,10 @@ export default function AdminDashboardPage() {
       if (sermonAnalyticsRes.ok) {
         const data = await sermonAnalyticsRes.json();
         setSermonAnalytics(data);
+      }
+      if (activeRes.ok) {
+        const data = await activeRes.json();
+        setActiveVisitors(data.active || 0);
       }
       
       // Fetch pending comments
@@ -640,19 +653,21 @@ export default function AdminDashboardPage() {
       
       const response = await fetch(url, {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers: getAuthHeaders(),
         body: JSON.stringify(payload),
       });
 
       if (response.ok) {
         toast({ title: "Success", description: `Sermon ${editingSermon ? "updated" : "created"} successfully` });
         setSermonDialogOpen(false);
+        setEditingSermon(null);
         fetchData();
       } else {
-        throw new Error("Failed to save sermon");
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.error || "Failed to save sermon");
       }
     } catch (error) {
-      toast({ title: "Error", description: "Failed to save sermon", variant: "destructive" });
+      toast({ title: "Error", description: error instanceof Error ? error.message : "Failed to save sermon", variant: "destructive" });
     }
   };
 
@@ -2068,7 +2083,7 @@ export default function AdminDashboardPage() {
             ) : (
               <>
                 {/* Traffic Stats Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   <Card className="bg-gradient-to-br from-blue-500/10 to-cyan-500/5 border-cyan-500/20">
                     <CardHeader className="pb-2">
                       <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
@@ -2080,6 +2095,7 @@ export default function AdminDashboardPage() {
                       <div className="text-3xl font-bold text-cyan-600 dark:text-cyan-400">
                         {analyticsData?.totalViews?.toLocaleString() || 0}
                       </div>
+                      <p className="text-xs text-muted-foreground mt-1">Last 30 days</p>
                     </CardContent>
                   </Card>
 
@@ -2094,9 +2110,32 @@ export default function AdminDashboardPage() {
                       <div className="text-3xl font-bold text-purple-600 dark:text-purple-400">
                         {analyticsData?.uniqueVisitors?.toLocaleString() || 0}
                       </div>
+                      <p className="text-xs text-muted-foreground mt-1">Last 30 days</p>
                     </CardContent>
                   </Card>
 
+                  <Card className="bg-gradient-to-br from-emerald-500/10 to-green-500/5 border-emerald-500/20 relative">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                        <Activity className="h-4 w-4" />
+                        Active Now
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-3xl font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-2">
+                        <span className="relative flex h-3 w-3">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                          <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                        </span>
+                        {activeVisitors}
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">Real-time visitors</p>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Engagement Stats Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                   <Card className="bg-gradient-to-br from-pink-500/10 to-red-500/5 border-pink-500/20">
                     <CardHeader className="pb-2">
                       <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
@@ -2125,20 +2164,33 @@ export default function AdminDashboardPage() {
                     </CardContent>
                   </Card>
 
+                  <Card className="bg-gradient-to-br from-orange-500/10 to-amber-500/5 border-orange-500/20">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                        <TrendingUp className="h-4 w-4" />
+                        Bounce Rate
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-3xl font-bold text-orange-600 dark:text-orange-400">
+                        {analyticsData?.bounceRate?.toLocaleString() || 0}
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">Single-page visits</p>
+                    </CardContent>
+                  </Card>
+
                   <Card className="bg-gradient-to-br from-indigo-500/10 to-blue-500/5 border-indigo-500/20">
                     <CardHeader className="pb-2">
                       <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                        <Activity className="h-4 w-4" />
-                        Interactive Engagement
+                        <Clock className="h-4 w-4" />
+                        Avg. Visit Duration
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
                       <div className="text-3xl font-bold text-indigo-600 dark:text-indigo-400">
-                        {analyticsData?.uniqueVisitors ? Math.min(100, Math.round(((sermonAnalytics.reduce((sum, s) => sum + s.likeCount + s.commentCount, 0)) / analyticsData.uniqueVisitors) * 100)) : 0}%
+                        {analyticsData?.avgVisitDuration ? `${Math.round(analyticsData.avgVisitDuration / 1000)}s` : '0s'}
                       </div>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        (Likes + Comments) / Unique Visitors
-                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">Average time on site</p>
                     </CardContent>
                   </Card>
                 </div>
