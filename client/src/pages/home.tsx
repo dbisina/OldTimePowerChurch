@@ -342,7 +342,7 @@ function LatestSermon({ sermon }: { sermon?: Sermon }) {
             <p className="serif m-0 text-[40px] leading-[1.08] tracking-[-0.01em]">{sermon.title}</p>
             {sermon.excerpt && <p className="line-clamp-4 m-0 text-xs leading-[1.65] text-[var(--o-mute)] max-w-[380px]">{preview(sermon)}</p>}
             {!!sermon.scriptures?.length && (
-              <p className="serif m-0 text-[15px] text-[var(--o-mute)]">{sermon.scriptures.slice(0, 3).join(" · ")}</p>
+              <p className="serif italic m-0 text-[15px] text-[var(--o-mute)]">{sermon.scriptures.slice(0, 3).join(" · ")}</p>
             )}
           </div>
           <div className="flex gap-3 flex-wrap">

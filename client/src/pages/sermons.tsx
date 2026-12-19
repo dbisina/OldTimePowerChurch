@@ -61,7 +61,7 @@ function SermonTile({ sermon }: { sermon: Sermon }) {
       </span>
       <span className="serif text-[21px] leading-[1.15] group-hover:text-[var(--o-ember-ink)] transition-colors">{sermon.title}</span>
       {!!sermon.scriptures?.length && (
-        <span className="serif text-[13px] text-[var(--o-mute)]">{sermon.scriptures.slice(0, 3).join(" · ")}</span>
+        <span className="serif italic text-[13px] text-[var(--o-mute)]">{sermon.scriptures.slice(0, 3).join(" · ")}</span>
       )}
     </Link>
   );
@@ -284,7 +284,7 @@ function ScriptureTab({ query }: { query: string }) {
             href={`/scripture/${t.slug}`}
             className="row-hover grid gap-4 py-6 border-b border-[var(--o-line)] grid-cols-1 min-[861px]:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)_auto] min-[861px]:items-baseline"
           >
-            <span className="serif text-lg text-[var(--o-ember-ink)]">{t.ref}</span>
+            <span className="serif italic text-lg text-[var(--o-ember-ink)]">{t.ref}</span>
             <span className="flex flex-col gap-1.5">
               <span className="serif text-[28px] leading-[1.15]">{t.title}</span>
               {t.dek && <span className="text-[13px] text-[var(--o-mute)]">{t.dek}</span>}
