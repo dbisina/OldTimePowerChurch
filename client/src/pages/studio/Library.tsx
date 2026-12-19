@@ -1,9 +1,10 @@
+import { Thumb } from "@/components/Thumb";
 import { useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, FileText, Play, Plus, Search } from "lucide-react";
 import type { Sermon } from "@shared/schema";
-import { sermonThumb, img } from "@/lib/church";
+import { thumbSources, img } from "@/lib/church";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Empty, Pill, Seg, Shell, Tabs } from "./ui";
 import { act, DAY_LABEL, send, shortDate, useAdmin, useIsPhone } from "./lib";
@@ -111,7 +112,7 @@ export default function Library() {
     </DropdownMenu>
   );
 
-  const thumb = (s: Sermon) => sermonThumb(s) || img("stage");
+  const thumb = (s: Sermon) => thumbSources(s)[0] ?? img("stage");
   const cols = "grid grid-cols-[28px_minmax(0,2.6fr)_90px_70px_100px_56px_60px_36px] items-center gap-3 px-3.5 py-2.5";
   const box = (on: boolean) => `flex h-[18px] w-[18px] items-center justify-center rounded border border-[var(--o-line2)] ${on ? "bg-[var(--o-inv)] text-[var(--o-inv-ink)]" : ""}`;
 

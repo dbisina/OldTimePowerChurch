@@ -178,7 +178,7 @@ function Witness({ reference, translation }: { reference: string; translation: T
   const passage = usePassage(reference, translation);
   return (
     <div className="border border-[var(--o-line)] bg-[var(--o-card)] p-5 flex flex-col gap-3">
-      <span className="serif italic text-[var(--o-ember-ink)]">{reference}</span>
+      <span className="serif text-[var(--o-ember-ink)]">{reference}</span>
       <span className="serif text-[17px] leading-[1.45]">{passage.data?.text ?? (passage.isError ? "Could not load." : "…")}</span>
     </div>
   );
@@ -330,7 +330,7 @@ export function TeachingBlocks({
             node = (
               <aside className="border-y border-[var(--o-line2)] py-5 flex flex-col gap-2">
                 <span className="eyebrow">Word study</span>
-                <span className="serif italic text-[1.6em] text-[var(--o-ember-ink)]">{block.term}</span>
+                <span className="serif text-[1.6em] text-[var(--o-ember-ink)]">{block.term}</span>
                 <RichText text={text} translation={translation} className="m-0 text-[0.9em] text-[var(--o-mute)]" />
               </aside>
             );

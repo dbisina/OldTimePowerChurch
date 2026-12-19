@@ -127,10 +127,16 @@ export function youtubeId(url?: string | null): string | null {
   return /^[a-zA-Z0-9_-]{11}$/.test(url) ? url : null;
 }
 
-export function sermonThumb(sermon: { thumbnailUrl?: string | null; videoUrl?: string | null }): string {
-  if (sermon.thumbnailUrl) return sermon.thumbnailUrl;
+/**
+ * Picture sources for a message, best first: an uploaded picture, then YouTube's.
+ * Empty for a written message, which shows its title instead.
+ */
+export function thumbSources(sermon: { thumbnailUrl?: string | null; videoUrl?: string | null }): string[] {
+  const own = sermon.thumbnailUrl && !/youtube\.com|ytimg\.com/.test(sermon.thumbnailUrl) ? sermon.thumbnailUrl : null;
   const id = youtubeId(sermon.videoUrl);
-  return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : img("stage");
+  // maxresdefault is missing for some videos; hqdefault always exists.
+  const youtube = id ? ["maxresdefault", "hqdefault"].map((size) => `https://img.youtube.com/vi/${id}/${size}.jpg`) : [];
+  return own ? [own, ...youtube] : youtube;
 }
 
 export function durationLabel(sermon: { startSec?: number | null; endSec?: number | null }): string | null {
@@ -158,4 +164,14 @@ export function longDate(date: string | Date): string {
 export function stripHtml(html?: string | null): string {
   if (!html) return "";
   return new DOMParser().parseFromString(html, "text/html").body.textContent?.trim() ?? "";
+}
+
+/** An excerpt without the title, author and "TEXT:" lines a written message opens with. */
+export function preview(sermon: { title: string; excerpt: string | null }): string {
+  const title = sermon.title.trim().toLowerCase();
+  return (sermon.excerpt ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line && line.toLowerCase() !== title && !/^(by\s|text\s*:)/i.test(line))
+    .join(" ");
 }

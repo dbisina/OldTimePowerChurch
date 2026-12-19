@@ -1,3 +1,4 @@
+import { Thumb } from "@/components/Thumb";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,14 +9,15 @@ import { OutlineViewer } from "@/components/OutlineViewer";
 import { Collapse, Reveal, Swap } from "@/components/motion";
 import { useToast } from "@/hooks/use-toast";
 import { useSermons, useTeachings } from "@/lib/content";
-import { usePassage, type Translation } from "@/lib/scripture";
+import { passagesOf, usePassage, type Translation } from "@/lib/scripture";
 import {
   dayMonth,
   durationLabel,
   gatheringDay,
   gatheringName,
+  img,
   longDate,
-  sermonThumb,
+  thumbSources,
   timecode,
   youtubeId,
 } from "@/lib/church";
@@ -83,7 +85,7 @@ function Amen({ sermon }: { sermon: Sermon }) {
             initial={{ opacity: 1, y: 0 }}
             animate={{ opacity: 0, y: -34 }}
             transition={{ duration: 0.9 }}
-            className="absolute left-3 -top-1 serif italic text-[var(--o-ember-ink)] pointer-events-none"
+            className="absolute left-3 -top-1 serif text-[var(--o-ember-ink)] pointer-events-none"
           >
             Amen
           </motion.span>
@@ -118,7 +120,7 @@ function PassageRow({
           {at !== undefined && <span className="w-10 text-[11px] tabular-nums text-[var(--o-mute)]">{timecode(at)}</span>}
           <span className="serif text-[19px]">{reference}</span>
         </span>
-        <span className="serif italic text-sm text-[var(--o-mute)]">({open ? "close" : "read"})</span>
+        <span className="serif text-sm text-[var(--o-mute)]">({open ? "close" : "read"})</span>
       </button>
       <Collapse open={open}>
         <div className="flex flex-col gap-3 pb-[18px]">
@@ -215,7 +217,7 @@ function Comments({ sermon }: { sermon: Sermon }) {
           </button>
         </form>
       ) : (
-        <p className="serif italic text-[var(--o-mute)] m-0">Comments are closed for this message.</p>
+        <p className="serif text-[var(--o-mute)] m-0">Comments are closed for this message.</p>
       )}
     </div>
   );
@@ -275,7 +277,9 @@ export default function SermonDetailPage() {
 
   const videoId = youtubeId(sermon.videoUrl);
   const chapters = [...(sermon.chapters ?? [])].sort((a, b) => a.time - b.time);
-  const refs = sermon.scriptures ?? [];
+  const refs = passagesOf(sermon);
+  // A message with no video is read here in full, so its text is not tucked behind a tab.
+  const written = !videoId && !!sermon.outline;
   const timeFor = (ref: string) => chapters.find((c) => c.title.toLowerCase().includes(ref.toLowerCase()))?.time;
   const outline = sermon.outline ? parseOutline(sermon.outline) : null;
   const teaching = teachings.find((t) => videoId && youtubeId(t.videoUrl) === videoId);
@@ -299,7 +303,7 @@ export default function SermonDetailPage() {
 
   const tabs: { id: Tab; label: string }[] = [
     { id: "overview", label: "Overview" },
-    ...(sermon.outline ? [{ id: "outline" as const, label: "Outline" }] : []),
+    ...(sermon.outline && !written ? [{ id: "outline" as const, label: "Outline" }] : []),
     { id: "comments", label: "Comments" },
   ];
 
@@ -319,16 +323,12 @@ export default function SermonDetailPage() {
               ref={player}
               videoId={videoId}
               title={sermon.title}
-              poster={sermonThumb(sermon)}
+              poster={thumbSources(sermon)[0] ?? img("stage")}
               startSec={sermon.startSec}
               endSec={sermon.endSec}
               chapters={chapters}
             />
-          ) : (
-            <div className="ph aspect-[16/8]">
-              <img src={sermonThumb(sermon)} alt="" />
-            </div>
-          )}
+          ) : null}
         </Reveal>
       </section>
 
@@ -365,7 +365,7 @@ export default function SermonDetailPage() {
               {tabs.map((t) => (
                 <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className="relative serif text-xl min-h-10 bg-transparent border-0 p-0 cursor-pointer">
                   {tab === t.id && <motion.span layoutId="detail-tab" className="absolute inset-y-1 -inset-x-2 bg-[var(--o-inv)]" />}
-                  <span className={`relative ${tab === t.id ? "italic text-[var(--o-inv-ink)]" : "opacity-60"}`}>
+                  <span className={`relative ${tab === t.id ? "text-[var(--o-inv-ink)]" : "opacity-60"}`}>
                     {tab === t.id ? `(${t.label})` : t.label}
                   </span>
                 </button>
@@ -375,11 +375,14 @@ export default function SermonDetailPage() {
             <Swap id={tab}>
               {tab === "overview" && (
                 <div className="flex flex-col gap-[18px] max-w-[640px] text-base leading-[1.75] text-[var(--o-mute)]">
-                  {sermon.excerpt && <p className="serif m-0 text-2xl leading-[1.35] text-[var(--o-ink)]">{sermon.excerpt}</p>}
+                  {written && !sermon.outlineRichText && (
+                    <div className="m-0 whitespace-pre-wrap text-[var(--o-ink)]">{sermon.outline}</div>
+                  )}
+                  {!written && sermon.excerpt && <p className="serif m-0 text-2xl leading-[1.35] text-[var(--o-ink)]">{sermon.excerpt}</p>}
                   {sermon.outlineRichText ? (
                     <div className="[&_p]:mb-4 [&_h2]:serif [&_h2]:text-3xl [&_h2]:text-[var(--o-ink)]" dangerouslySetInnerHTML={{ __html: sermon.outlineRichText }} />
                   ) : (
-                    !sermon.excerpt && <p className="m-0">Preached by {sermon.preacher} on {longDate(sermon.date)}.</p>
+                    !written && !sermon.excerpt && <p className="m-0">Preached by {sermon.preacher} on {longDate(sermon.date)}.</p>
                   )}
                   {!!sermon.tags?.length && (
                     <div className="flex flex-wrap gap-2">
@@ -440,7 +443,7 @@ export default function SermonDetailPage() {
                 {upNext.map((s) => (
                   <Link key={s.id} href={`/sermons/${s.slug}`} className="row-hover grid grid-cols-[120px_minmax(0,1fr)] gap-3.5 items-center py-3 border-b border-[var(--o-line)]">
                     <span className="ph relative block aspect-[16/10]">
-                      <img src={sermonThumb(s)} alt="" loading="lazy" />
+                      <Thumb sources={thumbSources(s)} title={s.title} />
                       {durationLabel(s) && (
                         <span className="absolute right-1 bottom-1 text-[10px] bg-[rgba(12,10,9,0.75)] text-[#F3EBE2] px-1">{durationLabel(s)}</span>
                       )}

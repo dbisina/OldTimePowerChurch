@@ -175,7 +175,7 @@ export const SermonPlayer = forwardRef<PlayerHandle, Props>(function SermonPlaye
     playerRef.current?.setPlaybackRate(next);
   };
 
-  const control = "serif italic text-sm bg-transparent border-0 p-0 cursor-pointer text-inherit disabled:opacity-40";
+  const control = "serif text-sm bg-transparent border-0 p-0 cursor-pointer text-inherit disabled:opacity-40";
 
   return (
     <div ref={frameRef} className="relative aspect-video min-[861px]:aspect-[16/8] overflow-hidden bg-[#0C0A09] text-[#F3EBE2]">
@@ -199,7 +199,7 @@ export const SermonPlayer = forwardRef<PlayerHandle, Props>(function SermonPlaye
         <div className="pointer-events-none absolute left-5 top-[18px] eyebrow [text-shadow:0_1px_8px_rgba(0,0,0,0.9)]">
           Now · {timecode(current.time)}
           <br />
-          <span className="serif italic normal-case tracking-normal text-[15px]">{current.title}</span>
+          <span className="serif normal-case tracking-normal text-[15px]">{current.title}</span>
         </div>
       )}
       {failed && (

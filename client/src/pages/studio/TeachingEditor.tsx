@@ -89,7 +89,7 @@ function VersePicker({ onInsert }: { onInsert: (ref: string, how: "scripture" | 
       {passage.data && ref && (
         <motion.div key={ref + translation} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="s-card flex flex-col gap-3 p-3.5">
           <span className="flex items-center justify-between gap-2">
-            <span className="serif italic text-[var(--o-ember-ink)]">{ref}</span>
+            <span className="serif text-[var(--o-ember-ink)]">{ref}</span>
             <span className="flex gap-1">
               <button type="button" aria-label="Fewer verses" className="s-btn !h-7 !px-2" onClick={() => step(-1)}>−</button>
               <button type="button" aria-label="More verses" className="s-btn !h-7 !px-2" onClick={() => step(1)}>+</button>
