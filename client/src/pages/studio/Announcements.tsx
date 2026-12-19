@@ -31,7 +31,7 @@ const blank = (): Form => ({ id: null, title: "", type: "non_graphic", kind: "no
 const toForm = (a: Announcement): Form => ({
   id: a.id, title: a.title, type: a.type === "graphic" ? "graphic" : "non_graphic", kind: a.kind === "event" ? "event" : "notice",
   contentHtml: a.contentHtml ?? "", graphicUrl: a.graphicUrl ?? "", verse: a.verse ?? "", publishedAt: dateInput(a.publishedAt),
-  expiresAt: dateInput(a.expiresAt), pinned: !!a.pinned, showOnHome: a.showOnHome, sendEmail: false,
+  expiresAt: a.expiresAt && new Date(a.expiresAt).getFullYear() < 2000 ? "" : dateInput(a.expiresAt), pinned: !!a.pinned, showOnHome: a.showOnHome, sendEmail: false,
 });
 
 export default function Announcements() {
@@ -143,7 +143,7 @@ export default function Announcements() {
   );
 
   return (
-    <Shell crumb="Content" title="Announcements" rail={editor || undefined} actions={<button type="button" className="s-btn s-primary" onClick={() => setForm(blank())}><Plus className="h-3.5 w-3.5" /> New announcement</button>}>
+    <Shell crumb="Content" title="Announcements" rail={editor || undefined} focusRail={!!form} actions={<button type="button" className="s-btn s-primary" onClick={() => setForm(blank())}><Plus className="h-3.5 w-3.5" /> New announcement</button>}>
       <Tabs
         value={tab}
         onChange={setTab}

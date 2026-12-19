@@ -160,7 +160,7 @@ function Hero({ latest, onConnectClick }: { latest?: Sermon; onConnectClick: () 
               <br />
               {next.time} · in{" "}
               <span className="tabular-nums">
-                {next.days}d {String(next.hours).padStart(2, "0")}h {String(next.mins).padStart(2, "0")}m
+                {next.days > 0 && `${next.days}d `}{String(next.hours).padStart(2, "0")}h {String(next.mins).padStart(2, "0")}m
               </span>
             </span>
           </span>

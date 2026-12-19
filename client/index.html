@@ -23,8 +23,16 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400;1,6..96,500;1,6..96,600&family=Inter+Tight:wght@300;400;500;600&display=swap"
     rel="stylesheet">
-  <!-- Umami Analytics -->
-  <script defer src="https://cloud.umami.is/script.js" data-website-id="2b9e9068-7d2c-49ac-ab2d-f8cb59a85438"></script>
+  <!-- Umami Analytics: public site only, not the Studio or local previews -->
+  <script>
+    if (!/^admin\.|localhost$|^127\./.test(location.hostname)) {
+      var s = document.createElement("script");
+      s.defer = true;
+      s.src = "https://cloud.umami.is/script.js";
+      s.dataset.websiteId = "2b9e9068-7d2c-49ac-ab2d-f8cb59a85438";
+      document.head.appendChild(s);
+    }
+  </script>
 </head>
 
 <body>

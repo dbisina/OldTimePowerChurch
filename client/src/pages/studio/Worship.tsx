@@ -99,7 +99,7 @@ export default function Worship() {
   );
 
   return (
-    <Shell crumb="Content" title="Worship & prayer" rail={editor || undefined} actions={<button type="button" className="s-btn s-primary" onClick={() => setForm(blank)}><Plus className="h-3.5 w-3.5" /> New item</button>}>
+    <Shell crumb="Content" title="Worship & prayer" rail={editor || undefined} focusRail={!!form} actions={<button type="button" className="s-btn s-primary" onClick={() => setForm(blank)}><Plus className="h-3.5 w-3.5" /> New item</button>}>
       <Tabs value={tab} onChange={setTab} options={(["all", "worship", "prayer"] as const).map((k) => [k, k === "all" ? "All" : k === "worship" ? "Worship" : "Prayer", data.filter((w) => k === "all" || w.category === k).length] as const)} />
       {!isLoading && !rows.length && <Empty>Nothing here yet.</Empty>}
       <div className="grid gap-3 pt-5 min-[640px]:grid-cols-2 min-[1181px]:grid-cols-3">

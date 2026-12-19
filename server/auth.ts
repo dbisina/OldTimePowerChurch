@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
+import { storage } from "./storage";
 
 const secret = process.env.JWT_SECRET;
 
@@ -29,12 +30,18 @@ export function authenticateToken(req: AuthedRequest, res: Response, next: NextF
     return res.status(401).json({ error: "Unauthorized" });
   }
 
-  jwt.verify(token, JWT_SECRET, (err, payload) => {
+  jwt.verify(token, JWT_SECRET, async (err, payload) => {
     if (err || !payload || typeof payload === "string") {
       return res.status(401).json({ error: "Invalid token" });
     }
-    req.user = payload as AuthUser;
-    next();
+    try {
+      const user = await storage.getUser((payload as AuthUser).id);
+      if (!user) return res.status(401).json({ error: "Your access has been removed" });
+      req.user = { id: user.id, email: user.email, role: user.role };
+      next();
+    } catch {
+      res.status(500).json({ error: "Could not check your account" });
+    }
   });
 }
 

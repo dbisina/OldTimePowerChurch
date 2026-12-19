@@ -1,5 +1,5 @@
 /** Studio shell and small building blocks. */
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -156,8 +156,12 @@ function PhoneNav() {
   );
 }
 
-export function Shell({ crumb, title, actions, children, rail }: { crumb: ReactNode; title: string; actions?: ReactNode; children: ReactNode; rail?: ReactNode }) {
+export function Shell({ crumb, title, actions, children, rail, focusRail = false }: { crumb: ReactNode; title: string; actions?: ReactNode; children: ReactNode; rail?: ReactNode; focusRail?: boolean }) {
   const phone = useIsPhone();
+  // Below 1181px an open editor replaces the list, so bring its top into view.
+  useEffect(() => {
+    if (focusRail && window.innerWidth <= 1180) window.scrollTo({ top: 0 });
+  }, [focusRail]);
   return (
     <div className="flex min-h-screen bg-[var(--o-bg)] text-[var(--o-ink)]">
       <Sidebar />
@@ -170,7 +174,7 @@ export function Shell({ crumb, title, actions, children, rail }: { crumb: ReactN
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </header>
         <div className="flex flex-1 flex-col min-[1181px]:flex-row">
-          <motion.div className="min-w-0 flex-1 px-5 pb-28 pt-6 min-[861px]:px-8 min-[861px]:pb-12" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }}>
+          <motion.div className={`${focusRail ? "max-[1180px]:hidden " : ""}min-w-0 flex-1 px-5 pb-28 pt-6 min-[861px]:px-8 min-[861px]:pb-12`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }}>
             {children}
           </motion.div>
           {rail && (

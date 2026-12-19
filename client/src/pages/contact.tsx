@@ -76,7 +76,7 @@ export default function ContactPage() {
           {next.day} {next.time}, {next.name}
           <br />
           <span className="text-[var(--o-mute)] tabular-nums">
-            in {next.days}d {next.hours}h {next.mins}m
+            in {next.days > 0 && `${next.days}d `}{next.hours}h {next.mins}m
           </span>
         </>
       ),

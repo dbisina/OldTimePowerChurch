@@ -43,6 +43,13 @@ interface Meta {
   publishAt: string;
 }
 
+/** Fit a textarea to its text (CSS field-sizing is not supported everywhere). */
+function grow(el: HTMLTextAreaElement | null) {
+  if (!el) return;
+  el.style.height = "auto";
+  el.style.height = `${el.scrollHeight}px`;
+}
+
 type Block = TeachingBlock & { key: string };
 const withKey = (b: TeachingBlock): Block => ({ ...b, key: Math.random().toString(36).slice(2) });
 
@@ -211,11 +218,12 @@ export default function TeachingEditor() {
 
   const target = meta.when === "later" ? "scheduled" : "published";
   const cta = meta.when === "later" ? "Schedule" : existing?.status === "published" ? "Update" : "Publish";
-  const area = "w-full resize-none overflow-hidden bg-transparent outline-none [field-sizing:content] placeholder:text-[var(--o-faint)]";
+  const area = "w-full resize-none overflow-hidden bg-transparent outline-none placeholder:text-[var(--o-faint)]";
 
   const editor = (block: Block, i: number) => {
     const text = (className: string, placeholder: string, rows = 1) => (
       <textarea
+        ref={(el) => grow(el)}
         rows={rows}
         value={block.text ?? ""}
         placeholder={placeholder}
@@ -345,8 +353,8 @@ export default function TeachingEditor() {
         </article>
       ) : (
         <div className="mx-auto flex max-w-[680px] flex-col gap-3">
-          <textarea rows={1} aria-label="Title" placeholder="Title" className={`${area} serif text-4xl leading-tight`} value={meta.title} onChange={(e) => set({ title: e.target.value })} />
-          <textarea rows={1} aria-label="Subtitle" placeholder="A line under the title" className={`${area} text-[15px] text-[var(--o-mute)]`} value={meta.dek} onChange={(e) => set({ dek: e.target.value })} />
+          <textarea ref={(el) => grow(el)} rows={1} aria-label="Title" placeholder="Title" className={`${area} serif text-4xl leading-tight`} value={meta.title} onChange={(e) => set({ title: e.target.value })} />
+          <textarea ref={(el) => grow(el)} rows={1} aria-label="Subtitle" placeholder="A line under the title" className={`${area} text-[15px] text-[var(--o-mute)]`} value={meta.dek} onChange={(e) => set({ dek: e.target.value })} />
           <div className={`z-10 flex flex-wrap gap-1 border-y border-[var(--o-line)] bg-[var(--o-bg)] py-2 ${phone ? "fixed inset-x-0 bottom-[60px] px-3" : "sticky top-0"}`}>
             <button type="button" aria-label="Bold" className="s-btn !px-2" onMouseDown={(e) => e.preventDefault()} onClick={() => format("**")}><Bold className="h-3.5 w-3.5" /></button>
             <button type="button" aria-label="Italic" className="s-btn !px-2" onMouseDown={(e) => e.preventDefault()} onClick={() => format("*")}><Italic className="h-3.5 w-3.5" /></button>
