@@ -55,3 +55,11 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+/** fetch() that carries the Studio login token. */
+export function authFetch(input: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  const token = localStorage.getItem("adminToken");
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  return fetch(input, { ...init, headers });
+}

@@ -1,3 +1,4 @@
+import { authFetch } from "@/lib/queryClient";
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -271,7 +272,7 @@ export default function AdminDashboardPage() {
     }
 
     // Verify token is still valid
-    fetch("/api/auth/verify", {
+    authFetch("/api/auth/verify", {
       headers: { "Authorization": `Bearer ${token}` },
     }).then(res => {
       if (!res.ok) {
@@ -298,11 +299,11 @@ export default function AdminDashboardPage() {
     try {
       const headers = getAuthHeaders();
       const [sermonsRes, announcementsRes, subscribersRes, worshipRes, statsRes] = await Promise.all([
-        fetch("/api/sermons"),
-        fetch("/api/announcements"),
-        fetch("/api/admin/subscribers", { headers }),
-        fetch("/api/worship-prayer"),
-        fetch("/api/admin/stats", { headers }),
+        authFetch("/api/sermons"),
+        authFetch("/api/announcements"),
+        authFetch("/api/admin/subscribers", { headers }),
+        authFetch("/api/worship-prayer"),
+        authFetch("/api/admin/stats", { headers }),
       ]);
 
       if (sermonsRes.ok) {
@@ -337,9 +338,9 @@ export default function AdminDashboardPage() {
     try {
       const headers = getAuthHeaders();
       const [analyticsRes, sermonAnalyticsRes, activeRes] = await Promise.all([
-        fetch("/api/admin/analytics", { headers }),
-        fetch("/api/admin/analytics/sermons", { headers }),
-        fetch("/api/admin/analytics/active", { headers }),
+        authFetch("/api/admin/analytics", { headers }),
+        authFetch("/api/admin/analytics/sermons", { headers }),
+        authFetch("/api/admin/analytics/active", { headers }),
       ]);
 
       if (analyticsRes.ok) {
@@ -367,7 +368,7 @@ export default function AdminDashboardPage() {
   const fetchPendingComments = async () => {
     try {
       const headers = getAuthHeaders();
-      const res = await fetch("/api/admin/comments/pending", { headers });
+      const res = await authFetch("/api/admin/comments/pending", { headers });
       if (res.ok) {
         const data = await res.json();
         setPendingComments(data);
@@ -380,7 +381,7 @@ export default function AdminDashboardPage() {
   const handleApproveComment = async (id: string) => {
     try {
       const headers = getAuthHeaders();
-      const res = await fetch(`/api/admin/comments/${id}/approve`, {
+      const res = await authFetch(`/api/admin/comments/${id}/approve`, {
         method: "PUT",
         headers
       });
@@ -388,7 +389,7 @@ export default function AdminDashboardPage() {
         toast({ title: "Comment approved" });
         fetchPendingComments();
         // Refresh analytics to updatecounts
-        fetch("/api/admin/analytics/sermons", { headers })
+        authFetch("/api/admin/analytics/sermons", { headers })
           .then(res => res.json())
           .then(data => setSermonAnalytics(data));
       }
@@ -402,7 +403,7 @@ export default function AdminDashboardPage() {
     
     try {
       const headers = getAuthHeaders();
-      const res = await fetch(`/api/admin/comments/${id}`, {
+      const res = await authFetch(`/api/admin/comments/${id}`, {
         method: "DELETE",
         headers
       });
@@ -451,7 +452,7 @@ export default function AdminDashboardPage() {
     if (!url) return;
     
     try {
-      const response = await fetch(`/api/youtube/metadata?url=${encodeURIComponent(url)}`);
+      const response = await authFetch(`/api/youtube/metadata?url=${encodeURIComponent(url)}`);
       if (response.ok) {
         const data = await response.json();
         // Only auto-fill if fields are empty
@@ -494,7 +495,7 @@ export default function AdminDashboardPage() {
       const formData = new FormData();
       formData.append('document', file);
       
-      const response = await fetch('/api/extract-document', {
+      const response = await authFetch('/api/extract-document', {
         method: 'POST',
         body: formData,
       });
@@ -560,7 +561,7 @@ export default function AdminDashboardPage() {
       const formData = new FormData();
       formData.append('image', file);
       
-      const response = await fetch('/api/upload-image', {
+      const response = await authFetch('/api/upload-image', {
         method: 'POST',
         body: formData,
       });
@@ -651,7 +652,7 @@ export default function AdminDashboardPage() {
       const url = editingSermon ? `/api/admin/sermons/${editingSermon.id}` : "/api/admin/sermons";
       const method = editingSermon ? "PUT" : "POST";
       
-      const response = await fetch(url, {
+      const response = await authFetch(url, {
         method,
         headers: getAuthHeaders(),
         body: JSON.stringify(payload),
@@ -675,7 +676,7 @@ export default function AdminDashboardPage() {
     if (!confirm("Are you sure you want to delete this sermon?")) return;
 
     try {
-      const response = await fetch(`/api/admin/sermons/${id}`, { method: "DELETE" });
+      const response = await authFetch(`/api/admin/sermons/${id}`, { method: "DELETE" });
       if (response.ok) {
         toast({ title: "Sermon deleted successfully" });
         fetchData();
@@ -737,7 +738,7 @@ export default function AdminDashboardPage() {
       const url = editingAnnouncement ? `/api/admin/announcements/${editingAnnouncement.id}` : "/api/admin/announcements";
       const method = editingAnnouncement ? "PUT" : "POST";
       
-      const response = await fetch(url, {
+      const response = await authFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -759,7 +760,7 @@ export default function AdminDashboardPage() {
     if (!confirm("Are you sure you want to delete this announcement?")) return;
 
     try {
-      const response = await fetch(`/api/admin/announcements/${id}`, { method: "DELETE" });
+      const response = await authFetch(`/api/admin/announcements/${id}`, { method: "DELETE" });
       if (response.ok) {
         toast({ title: "Announcement deleted successfully" });
         fetchData();
@@ -819,7 +820,7 @@ export default function AdminDashboardPage() {
       const url = editingWorshipPrayer ? `/api/admin/worship-prayer/${editingWorshipPrayer.id}` : "/api/admin/worship-prayer";
       const method = editingWorshipPrayer ? "PUT" : "POST";
       
-      const response = await fetch(url, {
+      const response = await authFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -841,7 +842,7 @@ export default function AdminDashboardPage() {
     if (!confirm("Are you sure you want to delete this item?")) return;
 
     try {
-      const response = await fetch(`/api/admin/worship-prayer/${id}`, { method: "DELETE" });
+      const response = await authFetch(`/api/admin/worship-prayer/${id}`, { method: "DELETE" });
       if (response.ok) {
         toast({ title: "Item deleted successfully" });
         fetchData();

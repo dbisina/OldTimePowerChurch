@@ -19,14 +19,14 @@ export default function AdminLoginPage() {
   useEffect(() => {
     const checkAdminExists = async () => {
       try {
-        const response = await fetch("/api/admin/stats");
-        if (response.status === 404 || response.status === 500) {
+        const response = await fetch("/api/auth/setup");
+        const data = await response.json();
+        if (data.needsSetup) {
           setHasExistingAdmin(false);
           setIsRegisterMode(true);
         }
       } catch {
-        setHasExistingAdmin(false);
-        setIsRegisterMode(true);
+        // Stay on the sign-in form if the server cannot be reached.
       }
     };
     checkAdminExists();

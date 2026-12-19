@@ -9,15 +9,14 @@ import {
   insertCommentSchema
 } from "@shared/schema";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import multer from "multer";
 import mammoth from "mammoth";
 import { v2 as cloudinary } from "cloudinary";
 // @ts-ignore - pdf-parse is a CommonJS module
 import pdf from "pdf-parse";
 import { emailService } from "./email";
+import { authenticateToken, requireWriteAccess, requireAdmin, signToken } from "./auth";
 
-const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key-change-in-production";
 
 // Configure Cloudinary (credentials must be set in environment variables)
 cloudinary.config({
@@ -76,28 +75,18 @@ const imageUpload = multer({
   }
 });
 
-// Auth middleware
-function authenticateToken(req: Request, res: Response, next: Function) {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-
-  if (!token) {
-    return res.status(401).json({ error: "Unauthorized" });
-  }
-
-  jwt.verify(token, JWT_SECRET, (err: any, user: any) => {
-    if (err) {
-      return res.status(403).json({ error: "Invalid token" });
-    }
-    (req as any).user = user;
-    next();
-  });
-}
-
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  // Everything only the Studio should reach needs a signed-in user.
+  app.use(
+    ["/api/admin", "/api/upload-image", "/api/extract-document", "/api/youtube"],
+    authenticateToken,
+    requireWriteAccess,
+  );
+  app.use("/api/admin/users", requireAdmin);
+
   // ==================== AUTH ROUTES ====================
 
   // Login
@@ -119,11 +108,7 @@ export async function registerRoutes(
         return res.status(401).json({ error: "Invalid credentials" });
       }
 
-      const token = jwt.sign(
-        { id: user.id, email: user.email, role: user.role },
-        JWT_SECRET,
-        { expiresIn: '7d' }
-      );
+      const token = signToken(user);
 
       // Update last login
       await storage.updateUser(user.id, { lastLogin: new Date() } as any);
@@ -143,10 +128,25 @@ export async function registerRoutes(
     }
   });
 
-  // Register (initial admin setup - disable after first user)
+  // Whether the first admin account still needs to be created
+  app.get("/api/auth/setup", async (_req: Request, res: Response) => {
+    try {
+      const users = await storage.getAllUsers();
+      res.json({ needsSetup: users.length === 0 });
+    } catch (error) {
+      console.error("Setup check error:", error);
+      res.status(500).json({ error: "Setup check failed" });
+    }
+  });
+
+  // Register (first admin only; later accounts are created from the Studio)
   app.post("/api/auth/register", async (req: Request, res: Response) => {
     try {
-      const { username, email, password, role = "admin" } = req.body;
+      if ((await storage.getAllUsers()).length > 0) {
+        return res.status(403).json({ error: "Registration is closed. Ask an admin for an account." });
+      }
+
+      const { username, email, password } = req.body;
 
       if (!username || !email || !password) {
         return res.status(400).json({ error: "Username, email and password are required" });
@@ -170,14 +170,10 @@ export async function registerRoutes(
         username,
         email,
         password: hashedPassword,
-        role,
+        role: "admin",
       });
 
-      const token = jwt.sign(
-        { id: user.id, email: user.email, role: user.role },
-        JWT_SECRET,
-        { expiresIn: '7d' }
-      );
+      const token = signToken(user);
 
       res.status(201).json({
         token,
@@ -913,7 +909,7 @@ export async function registerRoutes(
         return res.json([]);
       }
       const comments = await storage.getSermonComments(sermon.id, true);
-      res.json(comments);
+      res.json(comments.map(({ authorEmail, ...comment }) => comment));
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch comments" });
     }
@@ -960,7 +956,7 @@ export async function registerRoutes(
 
       res.status(201).json({
         message: "Comment submitted for moderation",
-        comment
+        comment: { ...comment, authorEmail: null }
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to submit comment" });
@@ -1055,7 +1051,7 @@ export async function registerRoutes(
   }
 
   // Admin: Get analytics overview (proxied from Umami)
-  app.get("/api/admin/analytics", authenticateToken, async (req: Request, res: Response) => {
+  app.get("/api/admin/analytics", async (req: Request, res: Response) => {
     try {
       const websiteId = process.env.UMAMI_WEBSITE_ID;
 
@@ -1118,7 +1114,7 @@ export async function registerRoutes(
   });
 
   // Admin: Get active visitors (real-time from Umami)
-  app.get("/api/admin/analytics/active", authenticateToken, async (req: Request, res: Response) => {
+  app.get("/api/admin/analytics/active", async (req: Request, res: Response) => {
     try {
       const websiteId = process.env.UMAMI_WEBSITE_ID;
 
@@ -1134,7 +1130,7 @@ export async function registerRoutes(
   });
 
   // Admin: Get sermon analytics (from local DB - not Umami)
-  app.get("/api/admin/analytics/sermons", authenticateToken, async (req: Request, res: Response) => {
+  app.get("/api/admin/analytics/sermons", async (req: Request, res: Response) => {
     try {
       const analytics = await storage.getSermonAnalytics();
       res.json(analytics);
