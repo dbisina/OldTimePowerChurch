@@ -74,7 +74,7 @@ export default function AnnouncementsPage() {
             </span>
             <h2 className="h-section m-0">{feature.title}</h2>
             <p className="m-0 leading-relaxed text-[rgba(243,235,226,0.85)] max-w-[620px]">{stripHtml(feature.contentHtml).slice(0, 220)}</p>
-            {feature.verse && <span className="serif text-[#EFC64E]">{feature.verse}</span>}
+            {feature.verse && <span className="serif italic text-[#EFC64E]">{feature.verse}</span>}
             <div className="flex flex-wrap gap-3">
               <button type="button" className="chip chip-light" onClick={() => setOpen(feature)}>(read more)</button>
               {feature.kind === "event" && (
@@ -153,7 +153,7 @@ export default function AnnouncementsPage() {
               {open.contentHtml && (
                 <div className="leading-[1.75] [&_p]:mb-3 [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5" dangerouslySetInnerHTML={{ __html: open.contentHtml }} />
               )}
-              {open.verse && <p className="serif text-lg m-0 text-[var(--o-ember-ink)]">{open.verse}</p>}
+              {open.verse && <p className="serif italic text-lg m-0 text-[var(--o-ember-ink)]">{open.verse}</p>}
               {open.kind === "event" && (
                 <button type="button" className="chip self-start" onClick={() => addToCalendar(open)}>(add to my calendar)</button>
               )}

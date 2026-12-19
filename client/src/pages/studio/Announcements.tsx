@@ -114,7 +114,7 @@ export default function Announcements() {
         <span className="s-label">{form.kind} · {shortDate(form.publishedAt)}</span>
         <span className="serif text-2xl leading-tight">{form.title || "Your title"}</span>
         <span className="line-clamp-4 text-[13px] text-[var(--o-mute)]">{stripHtml(form.contentHtml)}</span>
-        {form.verse && <span className="serif text-sm text-[var(--o-ember-ink)]">{form.verse}</span>}
+        {form.verse && <span className="serif italic text-sm text-[var(--o-ember-ink)]">{form.verse}</span>}
       </div>
       <Seg label="Format" value={form.type} onChange={(type) => set({ type })} options={[["non_graphic", "Text"], ["graphic", "Graphic"]]} />
       {form.type === "graphic" && (

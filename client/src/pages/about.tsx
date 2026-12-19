@@ -99,7 +99,7 @@ export default function AboutPage() {
                 <Collapse open={open === i}>
                   <div className="pb-6 pl-10 flex flex-col gap-3 max-w-[560px]">
                     <p className="m-0 leading-[1.7] text-[rgba(243,235,226,0.85)]">{b.body}</p>
-                    <span className="serif text-[#EFC64E]">{b.ref}</span>
+                    <span className="serif italic text-[#EFC64E]">{b.ref}</span>
                   </div>
                 </Collapse>
               </StaggerItem>

@@ -115,7 +115,7 @@ function Reader({ teaching, all }: { teaching: Teaching; all: Teaching[] }) {
 
       <figure className="px-page m-0 flex flex-col gap-2">
         <Unveil src={teaching.coverUrl ?? img("pews-bw")} alt="" className="aspect-[16/10] min-[861px]:aspect-[21/8]" />
-        {teaching.ref && <figcaption className="serif text-sm text-[var(--o-mute)] text-right">{teaching.ref}</figcaption>}
+        {teaching.ref && <figcaption className="serif italic text-sm text-[var(--o-mute)] text-right">{teaching.ref}</figcaption>}
       </figure>
 
       <div className="px-page pt-[72px] pb-[110px] grid gap-14 items-start grid-cols-1 min-[861px]:grid-cols-[180px_minmax(0,1fr)] min-[1181px]:grid-cols-[220px_minmax(0,1fr)_340px]">

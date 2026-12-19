@@ -27,7 +27,7 @@ export function WrittenStudies({ query = "", step = 12 }: { query?: string; step
               href={`/sermons/${s.slug}`}
               className="row-hover grid gap-2 min-[861px]:gap-4 py-6 border-b border-[var(--o-line)] grid-cols-1 min-[861px]:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)_auto] min-[861px]:items-baseline"
             >
-              <span className="serif text-lg text-[var(--o-ember-ink)]">{passagesOf(s)[0] ?? "Message"}</span>
+              <span className="serif italic text-lg text-[var(--o-ember-ink)]">{passagesOf(s)[0] ?? "Message"}</span>
               <span className="flex flex-col gap-1.5">
                 <span className="serif text-[28px] leading-[1.15]">{s.title}</span>
                 <span className="text-[13px] text-[var(--o-mute)]">

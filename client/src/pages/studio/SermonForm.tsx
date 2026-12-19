@@ -291,7 +291,7 @@ export default function SermonForm() {
         </span>
         <span className="s-label">{form.date} · {form.serviceDay}</span>
         <span className="serif text-2xl leading-tight">{form.title || "Untitled sermon"}</span>
-        <span className="serif text-sm text-[var(--o-mute)]">{form.scriptures.slice(0, 2).join(" · ")}{form.scriptures.length > 2 && ` +${form.scriptures.length - 2}`}</span>
+        <span className="serif italic text-sm text-[var(--o-mute)]">{form.scriptures.slice(0, 2).join(" · ")}{form.scriptures.length > 2 && ` +${form.scriptures.length - 2}`}</span>
         {!!form.outline && <button type="button" className="s-btn self-start" onClick={() => setPreview(true)}>Preview outline</button>}
       </div>
       <div className="flex flex-col gap-2.5 border-t border-[var(--o-line)] pt-4">
