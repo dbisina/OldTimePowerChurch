@@ -454,7 +454,7 @@ export class DatabaseStorage implements IStorage {
       .groupBy(sql`DATE(${pageViews.viewedAt})`)
       .orderBy(desc(sql`DATE(${pageViews.viewedAt})`)
       )
-      .limit(30);
+      .limit(90);
 
     return {
       totalViews,

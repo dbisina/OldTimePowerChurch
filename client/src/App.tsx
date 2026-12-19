@@ -15,8 +15,7 @@ import SermonDetailPage from "@/pages/sermon-detail";
 import AnnouncementsPage from "@/pages/announcements";
 import AboutPage from "@/pages/about";
 import ContactPage from "@/pages/contact";
-import AdminLoginPage from "@/pages/admin-login";
-import AdminDashboardPage from "@/pages/admin-dashboard";
+import Studio from "@/pages/studio";
 import NotFound from "@/pages/not-found";
 import ScripturePage from "@/pages/scripture";
 
@@ -79,18 +78,6 @@ function PublicRouter({ onConnectClick }: { onConnectClick: () => void }) {
   );
 }
 
-// Admin subdomain routes (admin.domain.com)
-function AdminRouter() {
-  return (
-    <Switch>
-      <Route path="/" component={AdminLoginPage} />
-      <Route path="/login" component={AdminLoginPage} />
-      <Route path="/dashboard" component={AdminDashboardPage} />
-      <Route component={AdminLoginPage} />
-    </Switch>
-  );
-}
-
 // Public website layout with navbar and footer
 function PublicLayout() {
   const [location] = useLocation();
@@ -135,7 +122,7 @@ function App() {
           <TooltipProvider>
             {isAdmin ? (
               <AdminLayout>
-                <AdminRouter />
+                <Studio />
               </AdminLayout>
             ) : (
               <PublicLayout />

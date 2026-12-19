@@ -425,3 +425,33 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ---- Studio (admin) ---- */
+@layer components {
+  .s-btn {
+    @apply inline-flex h-[34px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--o-line2)] bg-transparent px-3 text-xs transition-[background,border-color,transform,filter] duration-200 hover:border-[var(--o-ink)] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50;
+    cursor: pointer;
+  }
+  .s-primary {
+    @apply border-transparent bg-[var(--o-ember)] px-3.5 font-semibold text-[var(--o-on-ember)] hover:border-transparent hover:brightness-110;
+  }
+  .s-royal {
+    @apply border-transparent bg-[#221672] font-semibold text-[#EFC64E] hover:border-transparent hover:brightness-125;
+  }
+  .s-danger {
+    @apply text-[var(--o-ember-ink)];
+  }
+  .s-label {
+    @apply text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--o-faint)];
+  }
+  .s-input {
+    @apply min-h-[38px] w-full rounded-lg border border-[var(--o-line2)] bg-transparent px-3 py-2 text-[13px] text-[var(--o-ink)] transition-colors focus:border-[var(--o-ink)];
+  }
+  select.s-input option {
+    background: var(--o-card);
+    color: var(--o-ink);
+  }
+  .s-card {
+    @apply rounded-xl border border-[var(--o-line)] bg-[var(--o-card)];
+  }
+}
