@@ -1,285 +1,347 @@
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "wouter";
-import { Search, Filter, X, BookOpen, Music, ScrollText, Play, Clock, Calendar, User } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { SermonCard } from "@/components/SermonCard";
+import { motion } from "framer-motion";
+import { Search } from "lucide-react";
+import { PlayDot } from "@/components/site";
+import { Reveal, Stagger, StaggerItem, Swap } from "@/components/motion";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useSermons, useTeachings, useWorship } from "@/lib/content";
+import { dayMonth, durationLabel, gatheringDay, gatheringName, img, sermonThumb, youtubeId } from "@/lib/church";
+import type { Sermon, WorshipPrayer } from "@shared/schema";
 
-interface Sermon {
-  id: string;
-  slug?: string;
-  title: string;
-  preacher: string;
-  serviceDay: string;
-  date: string;
-  excerpt?: string;
-  duration?: string;
-  featured: boolean;
-  outline?: string | string[];
-  videoUrl?: string;
+const TABS = [
+  { id: "sermons", label: "Sermons" },
+  { id: "worship", label: "Worship & prayer" },
+  { id: "scripture", label: "Scripture teachings" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
+
+const DAYS = [
+  { id: "all", label: "All" },
+  { id: "sun", label: "Sunday" },
+  { id: "tue", label: "Tuesday" },
+  { id: "fri", label: "Friday" },
+] as const;
+
+const SHELVES = [
+  { day: "sun", title: "Saviour’s Exaltation · Sundays" },
+  { day: "tue", title: "Scripture Expository · Tuesdays" },
+  { day: "fri", title: "Spirit Empowerment · Fridays" },
+];
+
+function matches(sermon: Sermon, query: string) {
+  if (!query) return true;
+  return [sermon.title, sermon.preacher, sermon.excerpt, ...(sermon.scriptures ?? []), ...(sermon.tags ?? [])]
+    .join(" ")
+    .toLowerCase()
+    .includes(query.toLowerCase());
 }
 
-const serviceDays = ["All", "Sunday", "Tuesday", "Friday"];
-const serviceDayMap: Record<string, string> = {
-  sun: "Sunday",
-  tue: "Tuesday", 
-  fri: "Friday",
-};
+function SermonTile({ sermon }: { sermon: Sermon }) {
+  const length = durationLabel(sermon);
+  const extras = [sermon.outline && "Outline", sermon.scriptures?.length && "passages"].filter(Boolean).join(" + ");
+  return (
+    <Link href={`/sermons/${sermon.slug}`} className="group zoom flex flex-col gap-3 h-full">
+      <span className="ph relative block aspect-video">
+        <img src={sermonThumb(sermon)} alt="" loading="lazy" />
+        {length && (
+          <span className="absolute right-2 bottom-2 bg-[rgba(12,10,9,0.75)] text-[#F3EBE2] text-[11px] px-1.5 py-0.5">{length}</span>
+        )}
+        <span className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+          <PlayDot />
+        </span>
+      </span>
+      <span className="text-[10px] font-medium tracking-[0.1em] uppercase text-[var(--o-mute)]">
+        {dayMonth(sermon.date)}
+        {extras ? ` · ${extras}` : ""}
+      </span>
+      <span className="serif text-[21px] leading-[1.15] group-hover:text-[var(--o-ember-ink)] transition-colors">{sermon.title}</span>
+      {!!sermon.scriptures?.length && (
+        <span className="serif italic text-[13px] text-[var(--o-mute)]">{sermon.scriptures.slice(0, 3).join(" · ")}</span>
+      )}
+    </Link>
+  );
+}
 
-export default function SermonsPage() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedDay, setSelectedDay] = useState("All");
-  const [showFeaturedOnly, setShowFeaturedOnly] = useState(false);
-  const [activeTab, setActiveTab] = useState("sermons");
-  const [sermons, setSermons] = useState<Sermon[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedOutline, setSelectedOutline] = useState<Sermon | null>(null);
-
-  useEffect(() => {
-    fetchSermons();
-  }, []);
-
-  const fetchSermons = async () => {
-    try {
-      const res = await fetch("/api/sermons");
-      if (res.ok) {
-        const data = await res.json();
-        setSermons(data.map((s: any) => ({
-          ...s,
-          serviceDay: serviceDayMap[s.serviceDay] || s.serviceDay,
-          date: new Date(s.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
-        })));
-      }
-    } catch (error) {
-      console.error("Failed to fetch sermons:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const filteredSermons = sermons.filter((sermon) => {
-    const matchesSearch =
-      sermon.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      sermon.preacher.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (sermon.excerpt?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
-    const matchesDay = selectedDay === "All" || sermon.serviceDay === selectedDay;
-    const matchesFeatured = !showFeaturedOnly || sermon.featured;
-    // Only show video sermons in the main list
-    const hasVideo = !!sermon.videoUrl;
-    
-    return matchesSearch && matchesDay && matchesFeatured && hasVideo;
-  });
-
-  const scriptureSermons = sermons.filter(s => !!s.outline && s.outline.length > 0);
-
-  const clearFilters = () => {
-    setSearchQuery("");
-    setSelectedDay("All");
-    setShowFeaturedOnly(false);
-  };
-
-  const hasActiveFilters = searchQuery || selectedDay !== "All" || showFeaturedOnly;
+function Featured({ sermons }: { sermons: Sermon[] }) {
+  const firstFeatured = sermons.find((s) => s.featured) ?? sermons[0];
+  const [chosen, setChosen] = useState<string | null>(null);
+  const now = sermons.find((s) => s.id === chosen) ?? firstFeatured;
+  const upNext = sermons.filter((s) => s.id !== now.id).slice(0, 5);
 
   return (
-    <main className="min-h-screen pt-20 pb-12">
-      <div className="max-w-7xl mx-auto px-4">
-        <div className="mb-10">
-          <h1 className="font-serif text-3xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-[#b5621b] to-[#efc64e] bg-clip-text text-transparent">
-            Spiritual Resources
-          </h1>
-          <p className="text-muted-foreground text-lg max-w-2xl">
-            Explore sermons, worship content, and scripture studies from our services.
-          </p>
+    <section aria-label="Now showing" className="grid gap-8 grid-cols-1 min-[861px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <Swap id={now.id} className="flex flex-col gap-4">
+        <Link href={`/sermons/${now.slug}`} className="group zoom ph relative block aspect-video">
+          <img src={sermonThumb(now)} alt="" />
+          <span className="absolute left-5 bottom-5 flex items-center gap-2.5 text-xs text-[#F3EBE2] [text-shadow:0_1px_10px_rgba(0,0,0,0.8)]">
+            <PlayDot size={52} />
+            Watch{durationLabel(now) ? ` · ${durationLabel(now)}` : ""}
+          </span>
+        </Link>
+        <span className="eyebrow text-[var(--o-ember-ink)]">
+          Now showing · {gatheringDay(now.serviceDay)} · {dayMonth(now.date)}
+        </span>
+        <h2 className="h-section m-0">{now.title}</h2>
+        {now.excerpt && <p className="m-0 text-[13px] leading-relaxed text-[var(--o-mute)] max-w-[620px]">{now.excerpt}</p>}
+        <span className="text-xs text-[var(--o-faint)]">
+          {now.preacher} · {gatheringName(now.serviceDay)}
+        </span>
+      </Swap>
+      {!!upNext.length && (
+        <div className="flex flex-col">
+          <span className="eyebrow pb-3 border-b border-[var(--o-line2)]">Up next</span>
+          {upNext.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => setChosen(s.id)}
+              className="row-hover flex gap-3 items-center text-left py-3 px-0 bg-transparent border-0 border-b border-solid border-[var(--o-line)] cursor-pointer"
+            >
+              <img src={sermonThumb(s)} alt="" loading="lazy" className="w-[104px] aspect-video object-cover shrink-0" />
+              <span className="flex flex-col gap-1 min-w-0">
+                <span className="serif text-base leading-tight">{s.title}</span>
+                <span className="text-[11px] text-[var(--o-mute)]">
+                  {dayMonth(s.date)}
+                  {durationLabel(s) ? ` · ${durationLabel(s)}` : ""}
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function SermonsTab({ query }: { query: string }) {
+  const { sermons, isLoading, isError } = useSermons();
+  const [day, setDay] = useState<string>("all");
+  const found = useMemo(() => sermons.filter((s) => matches(s, query)), [sermons, query]);
+  const filtered = day === "all" ? found : found.filter((s) => s.serviceDay === day);
+
+  if (isLoading) {
+    return (
+      <div className="g3 !gap-4" aria-busy="true">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="aspect-video bg-[var(--o-chip)] animate-pulse" />
+        ))}
+      </div>
+    );
+  }
+  if (isError) return <Empty text="Sermons could not be loaded. Please try again shortly." />;
+  if (!sermons.length) return <Empty text="No sermons have been posted yet." />;
+
+  return (
+    <div className="flex flex-col gap-16">
+      {!query && <Featured sermons={sermons} />}
+
+      <div className="flex flex-col gap-7">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by service day">
+          {DAYS.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              aria-pressed={day === d.id}
+              onClick={() => setDay(d.id)}
+              className={`pill ${day === d.id ? "pill-active" : ""}`}
+            >
+              {d.label}
+            </button>
+          ))}
         </div>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="w-full md:w-auto bg-background/50 backdrop-blur-sm border border-primary/20 p-1 mb-8">
-            <TabsTrigger
-              value="sermons"
-              className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#b5621b] data-[state=active]:to-[#efc64e] data-[state=active]:text-white"
-              data-testid="tab-sermons"
-            >
-              <BookOpen className="h-4 w-4" />
-              <span>Sermons</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="worship"
-              className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#b5621b] data-[state=active]:to-[#efc64e] data-[state=active]:text-white"
-              data-testid="tab-worship"
-            >
-              <Music className="h-4 w-4" />
-              <span>Worship & Prayers</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="scriptures"
-              className="flex items-center gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#b5621b] data-[state=active]:to-[#efc64e] data-[state=active]:text-white"
-              data-testid="tab-scriptures"
-            >
-              <ScrollText className="h-4 w-4" />
-              <span>Scripture Teachings</span>
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="sermons" className="mt-0">
-            <div className="flex flex-col md:flex-row gap-4 mb-8">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  type="search"
-                  placeholder="Search sermons by title, preacher, or topic..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 bg-background/50 backdrop-blur-sm border-primary/20"
-                  data-testid="input-sermon-search"
-                />
-              </div>
-              <div className="flex gap-2">
-                <Select value={selectedDay} onValueChange={setSelectedDay}>
-                  <SelectTrigger className="w-[160px] bg-background/50 backdrop-blur-sm border-primary/20" data-testid="select-sermon-day">
-                    <SelectValue placeholder="Service day" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {serviceDays.map((day) => (
-                      <SelectItem key={day} value={day}>
-                        {day === "All" ? "All Services" : day}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button
-                  variant={showFeaturedOnly ? "default" : "outline"}
-                  onClick={() => setShowFeaturedOnly(!showFeaturedOnly)}
-                  className={showFeaturedOnly ? "bg-gradient-to-r from-[#b5621b] to-[#efc64e] text-white border-0" : "border-primary/20"}
-                  data-testid="button-featured-filter"
-                >
-                  <Filter className="h-4 w-4 mr-2" />
-                  Featured
-                </Button>
-              </div>
-            </div>
-
-            {hasActiveFilters && (
-              <div className="flex items-center gap-2 mb-6 flex-wrap">
-                <span className="text-sm text-muted-foreground">Active filters:</span>
-                {searchQuery && (
-                  <Badge variant="secondary" className="gap-1">
-                    Search: {searchQuery}
-                    <button onClick={() => setSearchQuery("")} title="Clear search">
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                )}
-                {selectedDay !== "All" && (
-                  <Badge variant="secondary" className="gap-1">
-                    {selectedDay}
-                    <button onClick={() => setSelectedDay("All")} title="Clear day filter">
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                )}
-                {showFeaturedOnly && (
-                  <Badge variant="secondary" className="gap-1">
-                    Featured only
-                    <button onClick={() => setShowFeaturedOnly(false)} title="Clear featured filter">
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                )}
-                <Button variant="ghost" size="sm" onClick={clearFilters} data-testid="button-clear-filters">
-                  Clear all
-                </Button>
-              </div>
-            )}
-
-            {filteredSermons.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredSermons.map((sermon) => (
-                  <SermonCard key={sermon.id} {...sermon} slug={sermon.slug} excerpt={sermon.excerpt ?? ""} duration={sermon.duration ?? ""} />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-16">
-                <p className="text-muted-foreground text-lg mb-4">No video sermons found matching your criteria.</p>
-                <Button variant="outline" onClick={clearFilters}>
-                  Clear Filters
-                </Button>
-              </div>
-            )}
-          </TabsContent>
-
-          <TabsContent value="worship" className="mt-0">
-            <div className="text-center py-16">
-              <Music className="h-16 w-16 mx-auto text-muted-foreground/50 mb-4" />
-              <p className="text-muted-foreground text-lg mb-2">Worship & Prayer content coming soon</p>
-              <p className="text-muted-foreground text-sm">Check back later for worship recordings and prayer sessions.</p>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="scriptures" className="mt-0">
-            <div className="mb-8">
-              <p className="text-muted-foreground">
-                A compilation of sermon outlines and scripture studies from our teaching ministry.
-              </p>
-            </div>
-            {scriptureSermons.length > 0 ? (
-              <div className="space-y-6">
-                {scriptureSermons.map((sermon) => (
-                  <Link key={sermon.id} href={`/sermons/${sermon.slug || sermon.id}`}>
-                    <Card 
-                      className="bg-background/50 backdrop-blur-sm border-primary/20 hover:border-primary/40 transition-all cursor-pointer hover:shadow-md"
-                      data-testid={`card-scripture-${sermon.id}`}
-                    >
-                      <CardHeader>
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
-                          <div>
-                            <Badge variant="outline" className="border-primary/50 text-primary mb-2">
-                              {sermon.serviceDay} Service
-                            </Badge>
-                            <CardTitle className="text-xl bg-gradient-to-r from-[#b5621b] to-[#efc64e] bg-clip-text text-transparent">
-                              {sermon.title}
-                            </CardTitle>
-                          </div>
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <User className="h-4 w-4" />
-                            {sermon.preacher}
-                            <span className="mx-2">|</span>
-                            <Calendar className="h-4 w-4" />
-                            {sermon.date}
-                          </div>
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        {sermon.excerpt && (
-                          <p className="text-muted-foreground">{sermon.excerpt}</p>
-                        )}
-                        <p className="text-xs text-primary mt-2 font-medium flex items-center gap-1">
-                          <BookOpen className="h-3 w-3" />
-                          Read full outline
-                        </p>
-                      </CardContent>
-                    </Card>
-                  </Link>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-16">
-                <ScrollText className="h-16 w-16 mx-auto text-muted-foreground/50 mb-4" />
-                <p className="text-muted-foreground text-lg">No scripture studies available yet.</p>
-              </div>
-            )}
-          </TabsContent>
-        </Tabs>
+        {!filtered.length ? (
+          <Empty text="Nothing matches yet. Try another word or day." />
+        ) : query || day !== "all" ? (
+          <Stagger key={`${day}-${query}`} className="grid gap-x-4 gap-y-10 grid-cols-[repeat(auto-fill,minmax(270px,1fr))]">
+            {filtered.map((s) => (
+              <StaggerItem key={s.id}>
+                <SermonTile sermon={s} />
+              </StaggerItem>
+            ))}
+          </Stagger>
+        ) : (
+          SHELVES.map((shelf) => {
+            const list = sermons.filter((s) => s.serviceDay === shelf.day);
+            if (!list.length) return null;
+            return (
+              <Reveal key={shelf.day} className="flex flex-col gap-4 pt-6">
+                <div className="flex justify-between items-end gap-4 border-b border-[var(--o-line2)] pb-3">
+                  <h3 className="serif m-0 text-[28px] leading-tight">{shelf.title}</h3>
+                  <button type="button" className="chip-text" onClick={() => setDay(shelf.day)}>
+                    (see all)
+                  </button>
+                </div>
+                <div className="nosb grid grid-flow-col auto-cols-[minmax(260px,32%)] gap-4 overflow-x-auto snap-x">
+                  {list.slice(0, 8).map((s) => (
+                    <div key={s.id} className="snap-start">
+                      <SermonTile sermon={s} />
+                    </div>
+                  ))}
+                </div>
+              </Reveal>
+            );
+          })
+        )}
       </div>
+    </div>
+  );
+}
+
+const WORSHIP_ART = ["worship", "candles-bw", "fist", "dome"];
+
+function WorshipTab({ query }: { query: string }) {
+  const { items, isLoading } = useWorship();
+  const [open, setOpen] = useState<WorshipPrayer | null>(null);
+  const shown = items.filter((i) => `${i.title} ${i.lyrics ?? ""}`.toLowerCase().includes(query.toLowerCase()));
+
+  if (isLoading) return <Empty text="Loading…" />;
+  if (!shown.length) return <Empty text="No worship or prayer sessions to show yet." />;
+
+  const videoId = youtubeId(open?.videoUrl);
+
+  return (
+    <>
+      <Stagger className="g4 !gap-4">
+        {shown.map((item, i) => {
+          const id = youtubeId(item.videoUrl);
+          return (
+            <StaggerItem key={item.id}>
+              <button type="button" onClick={() => setOpen(item)} className="group zoom ph relative block w-full aspect-[3/4] border-0 p-0 text-left cursor-pointer text-[#F3EBE2]">
+                <img src={id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : img(WORSHIP_ART[i % 4])} alt="" loading="lazy" />
+                <span className="absolute inset-0 bg-gradient-to-t from-[rgba(12,10,9,0.92)] via-[rgba(12,10,9,0.15)] to-transparent" />
+                <span className="absolute inset-x-4 bottom-4 flex flex-col gap-2">
+                  <span className="eyebrow opacity-80">{item.category}</span>
+                  <span className="serif text-2xl leading-[1.1]">{item.title}</span>
+                </span>
+                {id && (
+                  <span className="absolute top-4 right-4">
+                    <PlayDot size={38} />
+                  </span>
+                )}
+              </button>
+            </StaggerItem>
+          );
+        })}
+      </Stagger>
+
+      <Dialog open={!!open} onOpenChange={(v) => !v && setOpen(null)}>
+        <DialogContent className="max-w-3xl max-h-[88vh] overflow-y-auto rounded-none border-[var(--o-line2)] bg-[var(--o-card)]">
+          <DialogTitle className="serif text-3xl font-normal">{open?.title}</DialogTitle>
+          <DialogDescription className="eyebrow">{open?.category}</DialogDescription>
+          {videoId && (
+            <iframe
+              title={open?.title}
+              className="w-full aspect-video border-0"
+              src={`https://www.youtube.com/embed/${videoId}?start=${open?.startSec ?? 0}${open?.endSec ? `&end=${open.endSec}` : ""}`}
+              allow="encrypted-media; picture-in-picture"
+              allowFullScreen
+            />
+          )}
+          {open?.lyrics && <p className="serif m-0 whitespace-pre-wrap text-lg leading-relaxed">{open.lyrics}</p>}
+          {open?.chordChart && (
+            <pre className="m-0 overflow-x-auto border border-[var(--o-line)] p-4 text-xs leading-relaxed">{open.chordChart}</pre>
+          )}
+          {!!open?.attachments?.length && (
+            <ul className="m-0 p-0 list-none flex flex-col gap-1">
+              {open.attachments.map((url) => (
+                <li key={url}>
+                  <a className="chip-text" href={url} target="_blank" rel="noreferrer">
+                    (open attachment)
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function ScriptureTab({ query }: { query: string }) {
+  const { teachings } = useTeachings();
+  const shown = teachings.filter((t) => `${t.title} ${t.ref ?? ""} ${t.dek ?? ""}`.toLowerCase().includes(query.toLowerCase()));
+  if (!shown.length) return <Empty text="Written teachings will appear here." />;
+
+  return (
+    <Stagger className="flex flex-col border-t border-[var(--o-line2)]">
+      {shown.map((t) => (
+        <StaggerItem key={t.id}>
+          <Link
+            href={`/scripture/${t.slug}`}
+            className="row-hover grid gap-4 py-6 border-b border-[var(--o-line)] grid-cols-1 min-[861px]:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)_auto] min-[861px]:items-baseline"
+          >
+            <span className="serif italic text-lg text-[var(--o-ember-ink)]">{t.ref}</span>
+            <span className="flex flex-col gap-1.5">
+              <span className="serif text-[28px] leading-[1.15]">{t.title}</span>
+              {t.dek && <span className="text-[13px] text-[var(--o-mute)]">{t.dek}</span>}
+            </span>
+            <span className="text-[11px] uppercase tracking-[0.1em] text-[var(--o-faint)]">{t.kind}</span>
+          </Link>
+        </StaggerItem>
+      ))}
+    </Stagger>
+  );
+}
+
+function Empty({ text }: { text: string }) {
+  return <p className="serif italic text-xl text-[var(--o-mute)] py-16 text-center m-0">{text}</p>;
+}
+
+export default function SermonsPage() {
+  const [tab, setTab] = useState<Tab>(() => {
+    const wanted = new URLSearchParams(window.location.search).get("tab");
+    return TABS.some((t) => t.id === wanted) ? (wanted as Tab) : "sermons";
+  });
+  const [query, setQuery] = useState("");
+
+  return (
+    <main className="px-page flex flex-col gap-10 pt-14 pb-[110px]">
+      <Reveal className="gx items-end">
+        <span className="eyebrow">
+          Library<small>Watch, sing, read</small>
+        </span>
+        <h1 className="h-page m-0">The Word, preached and written, kept where you can find it again.</h1>
+      </Reveal>
+
+      <div className="stack-sm flex justify-between items-center gap-4 border-b border-[var(--o-line2)] pb-3">
+        <div className="nosb flex gap-5 overflow-x-auto" role="tablist">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => setTab(t.id)}
+              className="relative bg-transparent border-0 p-0 cursor-pointer whitespace-nowrap serif italic text-lg min-h-10"
+            >
+              {tab === t.id && <motion.span layoutId="sermon-tab" className="absolute inset-y-1.5 -inset-x-2 bg-[var(--o-inv)]" />}
+              <span className={`relative ${tab === t.id ? "text-[var(--o-inv-ink)]" : "lnk"}`}>
+                {tab === t.id ? `(${t.label})` : t.label}
+              </span>
+            </button>
+          ))}
+        </div>
+        <label className="flex items-center gap-2 border-b border-[var(--o-line2)] min-w-[260px]">
+          <Search size={15} aria-hidden="true" />
+          <span className="sr-only">Search</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search title, passage, preacher"
+            className="flex-1 bg-transparent border-0 outline-none py-2 text-sm"
+          />
+        </label>
+      </div>
+
+      <Swap id={tab}>
+        {tab === "sermons" && <SermonsTab query={query} />}
+        {tab === "worship" && <WorshipTab query={query} />}
+        {tab === "scripture" && <ScriptureTab query={query} />}
+      </Swap>
     </main>
   );
 }

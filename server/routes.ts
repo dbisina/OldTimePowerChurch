@@ -6,18 +6,19 @@ import {
   insertAnnouncementSchema,
   insertSubscriberSchema,
   insertWorshipPrayerSchema,
-  insertCommentSchema
+  insertCommentSchema,
+  isLive
 } from "@shared/schema";
+import { registerContentRoutes } from "./content";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import multer from "multer";
 import mammoth from "mammoth";
 import { v2 as cloudinary } from "cloudinary";
 // @ts-ignore - pdf-parse is a CommonJS module
 import pdf from "pdf-parse";
 import { emailService } from "./email";
+import { authenticateToken, requireWriteAccess, requireAdmin, signToken } from "./auth";
 
-const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key-change-in-production";
 
 // Configure Cloudinary (credentials must be set in environment variables)
 cloudinary.config({
@@ -76,28 +77,45 @@ const imageUpload = multer({
   }
 });
 
-// Auth middleware
-function authenticateToken(req: Request, res: Response, next: Function) {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-
-  if (!token) {
-    return res.status(401).json({ error: "Unauthorized" });
-  }
-
-  jwt.verify(token, JWT_SECRET, (err: any, user: any) => {
-    if (err) {
-      return res.status(403).json({ error: "Invalid token" });
-    }
-    (req as any).user = user;
-    next();
-  });
+function unsubscribedPage(): string {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unsubscribed · Old Time Power Church</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;1,6..96,500&family=Inter+Tight:wght@400&display=swap" rel="stylesheet">
+  <style>
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0C0A09;color:#F3EBE2;font:15px/1.5 'Inter Tight',sans-serif;text-align:center;padding:24px}
+    h1{font:400 56px/1.05 'Bodoni Moda',serif;margin:0 0 16px}
+    a{font:italic 500 18px 'Bodoni Moda',serif;background:#F3EBE2;color:#0C0A09;padding:2px 8px 4px;text-decoration:none}
+    p{color:#B5A99D;margin:0 0 28px}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Unsubscribed</h1>
+    <p>You will not receive any more emails from us.</p>
+    <a href="/">(return home)</a>
+  </main>
+</body>
+</html>`;
 }
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  // Everything only the Studio should reach needs a signed-in user.
+  app.use(
+    ["/api/admin", "/api/upload-image", "/api/extract-document", "/api/youtube"],
+    authenticateToken,
+    requireWriteAccess,
+  );
+  app.use("/api/admin/users", requireAdmin);
+
+  registerContentRoutes(app);
+
   // ==================== AUTH ROUTES ====================
 
   // Login
@@ -119,11 +137,7 @@ export async function registerRoutes(
         return res.status(401).json({ error: "Invalid credentials" });
       }
 
-      const token = jwt.sign(
-        { id: user.id, email: user.email, role: user.role },
-        JWT_SECRET,
-        { expiresIn: '7d' }
-      );
+      const token = signToken(user);
 
       // Update last login
       await storage.updateUser(user.id, { lastLogin: new Date() } as any);
@@ -143,10 +157,25 @@ export async function registerRoutes(
     }
   });
 
-  // Register (initial admin setup - disable after first user)
+  // Whether the first admin account still needs to be created
+  app.get("/api/auth/setup", async (_req: Request, res: Response) => {
+    try {
+      const users = await storage.getAllUsers();
+      res.json({ needsSetup: users.length === 0 });
+    } catch (error) {
+      console.error("Setup check error:", error);
+      res.status(500).json({ error: "Setup check failed" });
+    }
+  });
+
+  // Register (first admin only; later accounts are created from the Studio)
   app.post("/api/auth/register", async (req: Request, res: Response) => {
     try {
-      const { username, email, password, role = "admin" } = req.body;
+      if ((await storage.getAllUsers()).length > 0) {
+        return res.status(403).json({ error: "Registration is closed. Ask an admin for an account." });
+      }
+
+      const { username, email, password } = req.body;
 
       if (!username || !email || !password) {
         return res.status(400).json({ error: "Username, email and password are required" });
@@ -170,14 +199,10 @@ export async function registerRoutes(
         username,
         email,
         password: hashedPassword,
-        role,
+        role: "admin",
       });
 
-      const token = jwt.sign(
-        { id: user.id, email: user.email, role: user.role },
-        JWT_SECRET,
-        { expiresIn: '7d' }
-      );
+      const token = signToken(user);
 
       res.status(201).json({
         token,
@@ -215,7 +240,7 @@ export async function registerRoutes(
         sermons = await storage.getAllSermons();
       }
 
-      res.json(sermons);
+      res.json(sermons.filter((s) => isLive(s)));
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch sermons" });
     }
@@ -228,7 +253,7 @@ export async function registerRoutes(
       if (!sermon) {
         sermon = await storage.getSermon(req.params.slug);
       }
-      if (!sermon) {
+      if (!sermon || !isLive(sermon)) {
         return res.status(404).json({ error: "Sermon not found" });
       }
       res.json(sermon);
@@ -251,7 +276,8 @@ export async function registerRoutes(
         announcements = await storage.getAllAnnouncements();
       }
 
-      res.json(announcements);
+      const now = new Date();
+      res.json(announcements.filter((a) => new Date(a.publishedAt) <= now));
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch announcements" });
     }
@@ -277,6 +303,10 @@ export async function registerRoutes(
   app.post("/api/subscribe", async (req: Request, res: Response) => {
     try {
       const { name, email, preferredServiceDay } = req.body;
+      const tag = req.body.tag === "daily-readings" ? "daily-readings" : "newsletter";
+      if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ error: "A name and a valid email are required" });
+      }
 
       // Check if already subscribed
       const existing = await storage.getSubscriberByEmail(email);
@@ -285,6 +315,10 @@ export async function registerRoutes(
           // Reactivate subscription
           await storage.updateSubscriber(existing.id, { status: "active" });
           return res.json({ message: "Subscription reactivated" });
+        }
+        if (!existing.tags?.includes(tag)) {
+          await storage.updateSubscriber(existing.id, { tags: [...(existing.tags ?? []), tag] });
+          return res.json({ message: "Subscription updated" });
         }
         return res.status(400).json({ error: "Email already subscribed" });
       }
@@ -295,7 +329,7 @@ export async function registerRoutes(
         source: "website",
         preferredServiceDay,
         status: "active",
-        tags: ["newsletter"],
+        tags: [tag],
       });
 
       res.status(201).json({ message: "Subscribed successfully", id: subscriber.id });
@@ -457,6 +491,7 @@ export async function registerRoutes(
         ...req.body,
         slug,
         date: req.body.date ? new Date(req.body.date) : new Date(),
+        publishAt: req.body.publishAt ? new Date(req.body.publishAt) : null,
       };
 
       // Fetch YouTube thumbnail if videoUrl is present and thumbnailUrl is missing
@@ -497,7 +532,7 @@ export async function registerRoutes(
       // The frontend doesn't usually send a flag, so we default to true for new sermons
       // Or you can add a checkbox in the UI
       try {
-        const subscribers = await storage.getAllSubscribers();
+        const subscribers = req.body.notify !== false && isLive(newSermon) ? await storage.getAllSubscribers() : [];
         await emailService.sendNewSermonNotification(newSermon, subscribers);
       } catch (emailError) {
         console.error("Failed to trigger email notification:", emailError);
@@ -519,6 +554,17 @@ export async function registerRoutes(
       if (body.date) {
         body.date = new Date(body.date);
       }
+      if (body.publishAt) {
+        body.publishAt = new Date(body.publishAt);
+      }
+
+      // Remove fields that shouldn't be passed to the update
+      delete body.id;
+      delete body.createdAt;
+      delete body.updatedAt;
+      const notify = body.notify === true;
+      delete body.notify;
+      const previous = notify ? await storage.getSermon(req.params.id) : undefined;
 
       // Fetch YouTube thumbnail if videoUrl is present and thumbnailUrl is missing
       if (body.videoUrl && !body.thumbnailUrl) {
@@ -547,10 +593,19 @@ export async function registerRoutes(
       if (!sermon) {
         return res.status(404).json({ error: "Sermon not found" });
       }
+      // Email subscribers once, when a sermon first goes public.
+      if (previous && !isLive(previous) && isLive(sermon)) {
+        try {
+          await emailService.sendNewSermonNotification(sermon, await storage.getAllSubscribers());
+        } catch (emailError) {
+          console.error("Failed to trigger email notification:", emailError);
+        }
+      }
       res.json(sermon);
     } catch (error) {
       console.error("Update sermon error:", error);
-      res.status(500).json({ error: "Failed to update sermon" });
+      const message = error instanceof Error ? error.message : "Failed to update sermon";
+      res.status(500).json({ error: message });
     }
   });
 
@@ -617,8 +672,11 @@ export async function registerRoutes(
       const body = {
         ...req.body,
         publishedAt: req.body.publishedAt ? new Date(req.body.publishedAt) : undefined,
-        expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : null,
+        expiresAt: req.body.expiresAt === undefined ? undefined : req.body.expiresAt ? new Date(req.body.expiresAt) : null,
       };
+      delete body.id;
+      delete body.createdAt;
+      delete body.updatedAt;
 
       const announcement = await storage.updateAnnouncement(req.params.id, body);
       if (!announcement) {
@@ -685,15 +743,7 @@ export async function registerRoutes(
 
       const success = await storage.unsubscribeByToken(token);
       if (success) {
-        res.send(`
-          <html>
-            <body style="font-family: sans-serif; text-align: center; padding: 50px;">
-              <h1>Unsubscribed</h1>
-              <p>You have been successfully unsubscribed from our updates.</p>
-              <a href="/">Return to Home</a>
-            </body>
-          </html>
-        `);
+        res.send(unsubscribedPage());
       } else {
         res.status(404).send("Subscription not found or already unsubscribed");
       }
@@ -907,7 +957,7 @@ export async function registerRoutes(
         return res.json([]);
       }
       const comments = await storage.getSermonComments(sermon.id, true);
-      res.json(comments);
+      res.json(comments.map(({ authorEmail, ...comment }) => comment));
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch comments" });
     }
@@ -929,6 +979,10 @@ export async function registerRoutes(
       }
       if (!sermon) {
         return res.status(404).json({ error: "Sermon not found" });
+      }
+
+      if (!isLive(sermon) || !sermon.allowComments) {
+        return res.status(403).json({ error: "Comments are closed for this sermon" });
       }
 
       const commentData = {
@@ -954,7 +1008,7 @@ export async function registerRoutes(
 
       res.status(201).json({
         message: "Comment submitted for moderation",
-        comment
+        comment: { ...comment, authorEmail: null }
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to submit comment" });
@@ -999,7 +1053,7 @@ export async function registerRoutes(
 
   // ==================== ANALYTICS ROUTES ====================
 
-  // Track page view (public endpoint)
+  // Track page view (public endpoint - kept for backwards compatibility)
   app.post("/api/track/pageview", async (req: Request, res: Response) => {
     try {
       const { pagePath, pageType, resourceId, visitorId } = req.body;
@@ -1015,7 +1069,7 @@ export async function registerRoutes(
         visitorId: visitorId || null,
         userAgent: req.headers['user-agent'] || null,
         referrer: req.headers['referer'] || null,
-        country: null, // Could be added with IP geolocation
+        country: null,
       });
 
       res.status(201).json({ success: true, id: pageView.id });
@@ -1024,17 +1078,110 @@ export async function registerRoutes(
     }
   });
 
-  // Admin: Get analytics overview
+  // Helper: Fetch data from Umami API
+  async function fetchUmami(endpoint: string) {
+    const umamiUrl = process.env.UMAMI_URL;
+    const apiKey = process.env.UMAMI_API_KEY;
+
+    if (!umamiUrl || !apiKey) {
+      return null;
+    }
+
+    const response = await fetch(`${umamiUrl}${endpoint}`, {
+      headers: {
+        "x-umami-api-key": apiKey,
+        "Accept": "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      console.error(`Umami API error: ${response.status} ${response.statusText} for ${endpoint}`);
+      return null;
+    }
+
+    return response.json();
+  }
+
+  // Admin: Get analytics overview (proxied from Umami)
   app.get("/api/admin/analytics", async (req: Request, res: Response) => {
     try {
-      const stats = await storage.getPageViewStats();
-      res.json(stats);
+      const websiteId = process.env.UMAMI_WEBSITE_ID;
+
+      if (!websiteId || !process.env.UMAMI_URL || !process.env.UMAMI_API_KEY) {
+        // Umami not configured - fall back to local DB stats
+        try {
+          const stats = await storage.getPageViewStats();
+          return res.json(stats);
+        } catch {
+          return res.json({
+            totalViews: 0,
+            uniqueVisitors: 0,
+            bounceRate: 0,
+            avgVisitDuration: 0,
+            topPages: [],
+            viewsByDay: [],
+          });
+        }
+      }
+
+      // Time range: last 30 days
+      const endAt = Date.now();
+      const startAt = endAt - 30 * 24 * 60 * 60 * 1000;
+
+      // Fetch stats, pageviews by day, and top pages from Umami in parallel
+      const [statsData, pageviewsData, metricsData] = await Promise.all([
+        fetchUmami(`/api/websites/${websiteId}/stats?startAt=${startAt}&endAt=${endAt}`),
+        fetchUmami(`/api/websites/${websiteId}/pageviews?startAt=${startAt}&endAt=${endAt}&unit=day`),
+        fetchUmami(`/api/websites/${websiteId}/metrics?startAt=${startAt}&endAt=${endAt}&type=url&limit=10`),
+      ]);
+
+      // Build top pages from metrics
+      const topPages = (metricsData || []).map((m: any) => ({
+        pagePath: m.x || m.value || "unknown",
+        pageType: detectPageType(m.x || m.value || ""),
+        views: m.y || m.count || 0,
+      }));
+
+      // Build views by day from pageviews data
+      const viewsByDay = (pageviewsData?.pageviews || []).map((d: any) => ({
+        date: new Date(d.x || d.date).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+        }),
+        views: d.y || d.count || 0,
+      }));
+
+      res.json({
+        totalViews: statsData?.pageviews?.value ?? 0,
+        uniqueVisitors: statsData?.visitors?.value ?? statsData?.uniques?.value ?? 0,
+        bounceRate: statsData?.bounces?.value ?? 0,
+        avgVisitDuration: statsData?.totaltime?.value ?? 0,
+        topPages,
+        viewsByDay,
+      });
     } catch (error) {
+      console.error("Analytics error:", error);
       res.status(500).json({ error: "Failed to fetch analytics" });
     }
   });
 
-  // Admin: Get sermon analytics
+  // Admin: Get active visitors (real-time from Umami)
+  app.get("/api/admin/analytics/active", async (req: Request, res: Response) => {
+    try {
+      const websiteId = process.env.UMAMI_WEBSITE_ID;
+
+      if (!websiteId || !process.env.UMAMI_URL || !process.env.UMAMI_API_KEY) {
+        return res.json({ active: 0 });
+      }
+
+      const data = await fetchUmami(`/api/websites/${websiteId}/active`);
+      res.json({ active: data?.x ?? data ?? 0 });
+    } catch (error) {
+      res.json({ active: 0 });
+    }
+  });
+
+  // Admin: Get sermon analytics (from local DB - not Umami)
   app.get("/api/admin/analytics/sermons", async (req: Request, res: Response) => {
     try {
       const analytics = await storage.getSermonAnalytics();
@@ -1043,6 +1190,17 @@ export async function registerRoutes(
       res.status(500).json({ error: "Failed to fetch sermon analytics" });
     }
   });
+
+  // Helper: Detect page type from URL path
+  function detectPageType(path: string): string {
+    if (path === "/" || path === "") return "home";
+    if (path.startsWith("/sermons/")) return "sermon";
+    if (path === "/sermons") return "sermons";
+    if (path.startsWith("/announcements")) return "announcements";
+    if (path === "/about") return "about";
+    if (path === "/contact") return "contact";
+    return "other";
+  }
 
   return httpServer;
 }

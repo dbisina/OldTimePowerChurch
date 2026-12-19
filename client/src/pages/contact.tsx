@@ -1,235 +1,204 @@
 import { useState } from "react";
-import { MapPin, Clock, Send, ExternalLink } from "lucide-react";
-import { SiTelegram, SiFacebook } from "react-icons/si";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
+import { AnimatePresence, motion } from "framer-motion";
+import { Check } from "lucide-react";
+import { Collapse, EASE, Headline, Reveal, Stagger, StaggerItem, Swap, Unveil } from "@/components/motion";
+import { useGatherings, useNextGathering, useSiteSettings } from "@/lib/content";
+import { CHURCH, clockLabel, img } from "@/lib/church";
 
-// Church coordinates: 5.563793905003396, 5.794660028834878
-const CHURCH_LAT = 5.563793905003396;
-const CHURCH_LNG = 5.794660028834878;
-const CHURCH_FB = "https://www.facebook.com/OLDTIMEPOWERCHURCH/";
+const REASONS = [
+  { id: "visit", label: "Plan a visit", message: "Anything we should know before you come?", button: "Tell us you are coming" },
+  { id: "prayer", label: "Ask for prayer", message: "How can we pray with you?", button: "Send my prayer request" },
+  { id: "other", label: "Something else", message: "Your message", button: "Send message" },
+] as const;
+type Reason = (typeof REASONS)[number]["id"];
+
+const EMPTY = { name: "", email: "", phone: "", gathering: "sun", message: "", isPrivate: false };
 
 export default function ContactPage() {
-  const { toast } = useToast();
-  const [formData, setFormData] = useState({
-    name: "",
-    subject: "",
-    message: "",
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const gatherings = useGatherings();
+  const next = useNextGathering();
+  const { data: site } = useSiteSettings();
+  const [reason, setReason] = useState<Reason>("visit");
+  const [form, setForm] = useState(EMPTY);
+  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const [error, setError] = useState("");
+  const current = REASONS.find((r) => r.id === reason)!;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-
-    // For now, just show success - can integrate with backend later
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    toast({
-      title: "Message Sent!",
-      description: "Thank you for reaching out. We'll get back to you soon.",
-    });
-
-    setFormData({ name: "", subject: "", message: "" });
-    setIsSubmitting(false);
+    setState("sending");
+    setError("");
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reason,
+          name: form.name,
+          email: form.email,
+          phone: form.phone || null,
+          gathering: reason === "visit" ? form.gathering : null,
+          message: form.message,
+          isPrivate: reason === "prayer" && form.isPrivate,
+        }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error);
+      setState("sent");
+      setForm(EMPTY);
+    } catch (e) {
+      setState("idle");
+      setError(e instanceof Error && e.message ? e.message : "Your message was not sent. Please try again.");
+    }
   };
 
+  const details: { label: string; body: React.ReactNode }[] = [
+    {
+      label: "Where",
+      body: (
+        <>
+          {site?.address || `${CHURCH.city}, ${CHURCH.country}`}
+          <br />
+          <a
+            className="chip-text !text-sm"
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${CHURCH.name} ${site?.address || CHURCH.city}`)}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            (open in maps)
+          </a>
+        </>
+      ),
+    },
+    {
+      label: "When",
+      body: (
+        <>
+          {next.day} {next.time}, {next.name}
+          <br />
+          <span className="text-[var(--o-mute)] tabular-nums">
+            in {next.days > 0 && `${next.days}d `}{next.hours}h {next.mins}m
+          </span>
+        </>
+      ),
+    },
+    {
+      label: "Follow",
+      body: (
+        <span className="flex gap-4">
+          <a className="lnk underline underline-offset-4" href={CHURCH.facebook} target="_blank" rel="noreferrer">Facebook</a>
+          <a className="lnk underline underline-offset-4" href={CHURCH.telegram} target="_blank" rel="noreferrer">Telegram</a>
+        </span>
+      ),
+    },
+    ...(site?.email || site?.phone
+      ? [
+          {
+            label: "Reach us",
+            body: (
+              <span className="flex flex-col">
+                {site.email && <a className="lnk" href={`mailto:${site.email}`}>{site.email}</a>}
+                {site.phone && <a className="lnk" href={`tel:${site.phone.replace(/\s/g, "")}`}>{site.phone}</a>}
+              </span>
+            ),
+          },
+        ]
+      : []),
+  ];
+
   return (
-    <main className="min-h-screen py-8 md:py-12">
-      <div className="max-w-7xl mx-auto px-4">
-        <div className="text-center mb-12">
-          <h1 className="font-serif text-3xl md:text-5xl font-bold mb-4">Contact Us</h1>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            We'd love to hear from you. Reach out with any questions, prayer requests, or just to say hello.
-          </p>
+    <main className="px-page pt-14 pb-[110px]">
+      <div className="grid gap-16 items-start grid-cols-1 min-[861px]:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="flex flex-col gap-10">
+          <div className="flex flex-col gap-4">
+            <span className="eyebrow">Contact &amp; prayer</span>
+            <Headline text="Come as you are." className="serif m-0 text-[clamp(52px,6.4vw,100px)] leading-[0.98] tracking-[-0.02em]" />
+          </div>
+          <Unveil src={img("candles")} alt="Candles burning in a dark church" className="arch aspect-[4/5] max-w-[360px]" />
+          <Stagger className="g2 !gap-6">
+            {details.map((d) => (
+              <StaggerItem key={d.label} className="flex flex-col gap-2 border-t border-[var(--o-line2)] pt-3">
+                <span className="eyebrow">{d.label}</span>
+                <span className="text-sm leading-relaxed">{d.body}</span>
+              </StaggerItem>
+            ))}
+          </Stagger>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-          <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="font-serif">Send Us a Message</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Name</Label>
-                    <Input
-                      id="name"
-                      placeholder="Your name"
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      required
-                      data-testid="input-contact-name"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="subject">Subject</Label>
-                    <Input
-                      id="subject"
-                      placeholder="How can we help?"
-                      value={formData.subject}
-                      onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                      required
-                      data-testid="input-contact-subject"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="message">Message</Label>
-                    <Textarea
-                      id="message"
-                      placeholder="Your message..."
-                      rows={5}
-                      value={formData.message}
-                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      required
-                      data-testid="input-contact-message"
-                    />
-                  </div>
-                  <Button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-full bg-gradient-to-r from-[#b5621b] to-[#efc64e] text-white border-0"
-                    data-testid="button-contact-submit"
-                  >
-                    {isSubmitting ? (
-                      "Sending..."
-                    ) : (
-                      <>
-                        <Send className="h-4 w-4 mr-2" />
-                        Send Message
-                      </>
-                    )}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="space-y-6">
-            <Card className="overflow-hidden">
-              <div className="aspect-video bg-muted">
-                <iframe
-                  src={`https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3975.5!2d${CHURCH_LNG}!3d${CHURCH_LAT}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zNcKwMzMnNDkuNyJOIDXCsDQ3JzQwLjgiRQ!5e0!3m2!1sen!2sng!4v1700000000000!5m2!1sen!2sng`}
-                  width="100%"
-                  height="100%"
-                  style={{ border: 0 }}
-                  allowFullScreen
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  title="Church location map"
-                />
+        <Reveal delay={0.15}>
+          <Swap id={state === "sent" ? "sent" : "form"}>
+            {state === "sent" ? (
+              <div role="status" className="flex flex-col items-start gap-6 border border-[var(--o-line2)] bg-[var(--o-card)] p-10">
+                <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", delay: 0.2 }} className="w-14 h-14 rounded-full bg-[var(--o-ember)] text-[var(--o-on-ember)] flex items-center justify-center">
+                  <Check size={26} />
+                </motion.span>
+                <h2 className="h-section m-0">Thank you. We have it.</h2>
+                <p className="m-0 text-[var(--o-mute)] leading-relaxed">Someone from the church will read your message and get back to you.</p>
+                <button type="button" className="chip" onClick={() => setState("idle")}>(send another)</button>
               </div>
-              <CardContent className="p-4">
-                <Button variant="outline" className="w-full" asChild>
-                  <a
-                    href={`https://www.google.com/maps/dir/?api=1&destination=${CHURCH_LAT},${CHURCH_LNG}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-testid="link-get-directions"
-                  >
-                    <MapPin className="h-4 w-4 mr-2" />
-                    Get Directions
-                  </a>
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="font-serif">Connect With Us</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-[#efc64e]/20 flex items-center justify-center flex-shrink-0">
-                    <MapPin className="h-5 w-5 text-[#b5621b]" />
-                  </div>
-                  <div>
-                    <h4 className="font-medium mb-1">Location</h4>
-                    <p className="text-muted-foreground text-sm">
-                      Old Time Power Church<br />
-                      Warri, Delta State, Nigeria
-                    </p>
-                  </div>
+            ) : (
+              <form onSubmit={submit} className="flex flex-col gap-5 border border-[var(--o-line2)] bg-[var(--o-card)] p-6 min-[861px]:p-10">
+                <fieldset className="border-0 p-0 m-0 flex flex-wrap gap-2">
+                  <legend className="eyebrow mb-3">I would like to</legend>
+                  {REASONS.map((r) => (
+                    <label key={r.id} className={`pill has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--o-ember)] ${reason === r.id ? "pill-active" : ""}`}>
+                      <input type="radio" name="reason" value={r.id} checked={reason === r.id} onChange={() => setReason(r.id)} className="sr-only" />
+                      {r.label}
+                    </label>
+                  ))}
+                </fieldset>
+                <label className="field">
+                  <span>Your name</span>
+                  <input className="input" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+                </label>
+                <div className="g2 !gap-4">
+                  <label className="field">
+                    <span>Email</span>
+                    <input className="input" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+                  </label>
+                  <label className="field">
+                    <span>Phone (optional)</span>
+                    <input className="input" type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+                  </label>
                 </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-[#1877f2]/20 flex items-center justify-center flex-shrink-0">
-                    <SiFacebook className="h-5 w-5 text-[#1877f2]" />
-                  </div>
-                  <div>
-                    <h4 className="font-medium mb-1">Facebook</h4>
-                    <a 
-                      href={CHURCH_FB} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline text-sm flex items-center gap-1"
-                    >
-                      Follow us on Facebook
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-[#0088cc]/20 flex items-center justify-center flex-shrink-0">
-                    <SiTelegram className="h-5 w-5 text-[#0088cc]" />
-                  </div>
-                  <div>
-                    <h4 className="font-medium mb-1">Telegram</h4>
-                    <a
-                      href="https://t.me/+OTPC_Group"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[#0088cc] hover:underline text-sm flex items-center gap-1"
-                    >
-                      Join Our Group
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="font-serif flex items-center gap-2">
-                  <Clock className="h-5 w-5 text-primary" />
-                  Service Times
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center py-2 border-b border-border/50 last:border-0">
-                    <div>
-                      <p className="font-medium">Sunday</p>
-                      <p className="text-muted-foreground text-sm">Saviour's Exaltation Service</p>
-                    </div>
-                    <span className="text-primary font-semibold">8:00 AM</span>
-                  </div>
-                  <div className="flex justify-between items-center py-2 border-b border-border/50 last:border-0">
-                    <div>
-                      <p className="font-medium">Tuesday</p>
-                      <p className="text-muted-foreground text-sm">Scripture Expository Service</p>
-                    </div>
-                    <span className="text-primary font-semibold">5:00 PM</span>
-                  </div>
-                  <div className="flex justify-between items-center py-2 border-b border-border/50 last:border-0">
-                    <div>
-                      <p className="font-medium">Friday</p>
-                      <p className="text-muted-foreground text-sm">Spirit Empowerment Service</p>
-                    </div>
-                    <span className="text-primary font-semibold">5:00 PM</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+                <Collapse open={reason === "visit"}>
+                  <label className="field">
+                    <span>Which gathering?</span>
+                    <select className="input" value={form.gathering} onChange={(e) => setForm({ ...form, gathering: e.target.value })}>
+                      {gatherings.map((g) => (
+                        <option key={g.key} value={g.key}>
+                          {g.day} {clockLabel(g.hour, g.minute)} · {g.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </Collapse>
+                <label className="field">
+                  <span>{current.message}</span>
+                  <textarea className="input resize-y" rows={5} required value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} />
+                </label>
+                <Collapse open={reason === "prayer"}>
+                  <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+                    <input type="checkbox" className="w-4 h-4 accent-[var(--o-ember)]" checked={form.isPrivate} onChange={(e) => setForm({ ...form, isPrivate: e.target.checked })} />
+                    Keep this private to the pastors
+                  </label>
+                </Collapse>
+                <AnimatePresence>
+                  {error && (
+                    <motion.p role="alert" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ ease: EASE }} className="m-0 text-sm text-[var(--o-ember-ink)]">
+                      {error}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+                <button type="submit" disabled={state === "sending"} className="btn-ember !py-4">
+                  {state === "sending" ? "Sending…" : current.button}
+                </button>
+                <p className="m-0 text-xs text-[var(--o-faint)]">
+                  If you or someone near you is in immediate danger, please call your local emergency services first.
+                </p>
+              </form>
+            )}
+          </Swap>
+        </Reveal>
       </div>
     </main>
   );

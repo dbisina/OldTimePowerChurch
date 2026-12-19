@@ -1,25 +1,7 @@
 import { useState } from "react";
-import { X, Send } from "lucide-react";
-import { SiTelegram } from "react-icons/si";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { CHURCH, GATHERINGS } from "@/lib/church";
 
 interface ConnectModalProps {
   open: boolean;
@@ -28,138 +10,84 @@ interface ConnectModalProps {
 
 export function ConnectModal({ open, onOpenChange }: ConnectModalProps) {
   const { toast } = useToast();
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    serviceDay: "",
-    subscribe: true,
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [form, setForm] = useState({ name: "", email: "", serviceDay: "" });
+  const [busy, setBusy] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-
-    // todo: remove mock functionality
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    toast({
-      title: "Welcome to Old Time Power Church!",
-      description: "Thank you for connecting with us. We'll be in touch soon.",
-    });
-
-    setFormData({ name: "", email: "", serviceDay: "", subscribe: true });
-    setIsSubmitting(false);
-    onOpenChange(false);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name,
+          email: form.email,
+          preferredServiceDay: form.serviceDay || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      toast({ title: "Welcome to the family", description: "Thank you for connecting with us." });
+      setForm({ name: "", email: "", serviceDay: "" });
+      onOpenChange(false);
+    } catch (error) {
+      toast({
+        title: "Could not connect you",
+        description: error instanceof Error && error.message ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" data-testid="modal-connect">
-        <DialogHeader>
-          <DialogTitle className="font-serif text-2xl">Connect With Us</DialogTitle>
-          <DialogDescription>
-            Join our community and stay updated with sermons, events, and more.
-          </DialogDescription>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-4 mt-4">
-          <div className="space-y-2">
-            <Label htmlFor="name">Name</Label>
-            <Input
-              id="name"
-              placeholder="Your name"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              required
-              data-testid="input-connect-name"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
+      <DialogContent
+        className="w-[calc(100vw-24px)] max-w-[440px] gap-5 rounded-none border-[var(--o-line2)] bg-[var(--o-card)] p-7"
+        data-testid="modal-connect"
+      >
+        <span className="eyebrow">{CHURCH.name}</span>
+        <DialogTitle className="serif text-[34px] leading-[1.05] font-normal">
+          Walk with <em>us</em>
+        </DialogTitle>
+        <DialogDescription className="text-[13px] text-[var(--o-mute)]">
+          Leave your name and we will keep you close: the weekly word and news of what is coming.
+        </DialogDescription>
+        <form onSubmit={submit} className="flex flex-col gap-4">
+          <label className="field">
+            <span>Name</span>
+            <input className="input" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          </label>
+          <label className="field">
+            <span>Email</span>
+            <input
+              className="input"
               type="email"
-              placeholder="your@email.com"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               required
-              data-testid="input-connect-email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
             />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="serviceDay">Preferred Service</Label>
-            <Select
-              value={formData.serviceDay}
-              onValueChange={(value) => setFormData({ ...formData, serviceDay: value })}
+          </label>
+          <label className="field">
+            <span>Gathering you hope to join</span>
+            <select
+              className="input"
+              value={form.serviceDay}
+              onChange={(e) => setForm({ ...form, serviceDay: e.target.value })}
             >
-              <SelectTrigger id="serviceDay" data-testid="select-connect-service">
-                <SelectValue placeholder="Select a service" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="sunday">Sunday - Saviour's Exaltation (8:00 AM)</SelectItem>
-                <SelectItem value="tuesday">Tuesday - Scripture Expository (5:00 PM)</SelectItem>
-                <SelectItem value="friday">Friday - Spirit Empowerment (5:00 PM)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex items-center space-x-2">
-            <Checkbox
-              id="subscribe"
-              checked={formData.subscribe}
-              onCheckedChange={(checked) =>
-                setFormData({ ...formData, subscribe: checked as boolean })
-              }
-              data-testid="checkbox-connect-subscribe"
-            />
-            <Label htmlFor="subscribe" className="text-sm font-normal">
-              Subscribe to our newsletter for sermon updates
-            </Label>
-          </div>
-
-          <div className="flex flex-col gap-3 pt-2">
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full bg-gradient-to-r from-[#b5621b] to-[#efc64e] text-white border-0"
-              data-testid="button-connect-submit"
-            >
-              {isSubmitting ? (
-                "Connecting..."
-              ) : (
-                <>
-                  <Send className="h-4 w-4 mr-2" />
-                  Connect
-                </>
-              )}
-            </Button>
-
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">Or</span>
-              </div>
-            </div>
-
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={() => {
-                window.open("https://t.me/+OTPC_Group", "_blank");
-                toast({ title: "Opening Telegram...", description: "Join our community group" });
-              }}
-              data-testid="button-connect-telegram"
-            >
-              <SiTelegram className="h-4 w-4 mr-2 text-[#0088cc]" />
-              Join Our Telegram
-            </Button>
-          </div>
+              <option value="">Not sure yet</option>
+              {GATHERINGS.map((g) => (
+                <option key={g.key} value={g.key}>
+                  {g.day} · {g.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" disabled={busy} className="btn-ember">
+            {busy ? "Sending…" : "Stay close"}
+          </button>
         </form>
       </DialogContent>
     </Dialog>

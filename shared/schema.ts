@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -34,6 +34,11 @@ export const insertUserSchema = createInsertSchema(users).pick({
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
+export interface Chapter {
+  time: number; // seconds from the start of the video
+  title: string;
+}
+
 // Sermons table
 export const sermons = pgTable("sermons", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -53,6 +58,12 @@ export const sermons = pgTable("sermons", {
   scriptures: text("scriptures").array(),
   tags: text("tags").array(),
   featured: boolean("featured").default(false),
+  status: text("status").notNull().default("published"), // draft, scheduled, published
+  publishAt: timestamp("publish_at"), // when a scheduled sermon goes live
+  series: text("series"),
+  part: integer("part"),
+  chapters: jsonb("chapters").$type<Chapter[]>(),
+  allowComments: boolean("allow_comments").notNull().default(true),
   // Engagement counters
   viewCount: integer("view_count").default(0),
   likeCount: integer("like_count").default(0),
@@ -82,6 +93,10 @@ export const announcements = pgTable("announcements", {
   publishedAt: timestamp("published_at").notNull().defaultNow(),
   expiresAt: timestamp("expires_at"),
   pinned: boolean("pinned").default(false),
+  pinOrder: integer("pin_order").notNull().default(0),
+  kind: text("kind").notNull().default("notice"), // event, notice
+  verse: text("verse"),
+  showOnHome: boolean("show_on_home").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -150,6 +165,9 @@ export const comments = pgTable("comments", {
   authorEmail: text("author_email"),
   content: text("content").notNull(),
   approved: boolean("approved").default(false), // Moderation - comments require approval
+  rejected: boolean("rejected").notNull().default(false),
+  reply: text("reply"), // answer posted by the church
+  repliedAt: timestamp("replied_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -157,6 +175,9 @@ export const insertCommentSchema = createInsertSchema(comments).omit({
   id: true,
   createdAt: true,
   approved: true,
+  rejected: true,
+  reply: true,
+  repliedAt: true,
 });
 
 export type InsertComment = z.infer<typeof insertCommentSchema>;
@@ -198,3 +219,119 @@ export const insertPageViewSchema = createInsertSchema(pageViews).omit({
 
 export type InsertPageView = z.infer<typeof insertPageViewSchema>;
 export type PageView = typeof pageViews.$inferSelect;
+
+// Visit, prayer and general messages sent from the contact page
+export const messages = pgTable("messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  reason: text("reason").notNull(), // visit, prayer, other
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone"),
+  gathering: text("gathering"), // sun, tue, fri
+  message: text("message").notNull(),
+  isPrivate: boolean("is_private").notNull().default(false),
+  status: text("status").notNull().default("unread"), // unread, read, archived
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertMessageSchema = z.object({
+  reason: z.enum(["visit", "prayer", "other"]),
+  name: z.string().trim().min(1).max(120),
+  email: z.string().trim().email().max(200),
+  phone: z.string().trim().max(40).nullish(),
+  gathering: z.enum(serviceDays).nullish(),
+  message: z.string().trim().min(1).max(5000),
+  isPrivate: z.boolean().default(false),
+});
+
+export type InsertMessage = z.infer<typeof insertMessageSchema>;
+export type Message = typeof messages.$inferSelect;
+
+// Site settings, one JSON document per key
+export const settings = pgTable("settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const siteSettingsSchema = z.object({
+  email: z.string().trim().max(200).default(""),
+  phone: z.string().trim().max(40).default(""),
+  address: z.string().trim().max(300).default(""),
+  liveUrl: z.string().trim().max(500).default(""),
+  services: z
+    .array(
+      z.object({
+        key: z.enum(serviceDays),
+        name: z.string().trim().min(1).max(80),
+        hour: z.number().int().min(0).max(23),
+        minute: z.number().int().min(0).max(59),
+      }),
+    )
+    .default([]),
+});
+
+export type SiteSettings = z.infer<typeof siteSettingsSchema>;
+
+// Written Scripture teachings
+export const teachingBlockSchema = z.object({
+  type: z.enum(["p", "h2", "h3", "quote", "list", "image", "video", "scripture", "keyverse", "wordstudy", "parallel", "reflect"]),
+  text: z.string().max(20000).optional(),
+  ref: z.string().max(120).optional(),
+  refs: z.array(z.string().max(120)).max(12).optional(),
+  url: z.string().max(1000).optional(),
+  term: z.string().max(120).optional(),
+  time: z.number().int().min(0).optional(),
+});
+
+export type TeachingBlock = z.infer<typeof teachingBlockSchema>;
+
+export const teachings = pgTable("teachings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  dek: text("dek"),
+  kind: text("kind").notNull().default("Insights"),
+  ref: text("ref"),
+  author: text("author").notNull(),
+  series: text("series"),
+  part: integer("part"),
+  coverUrl: text("cover_url"),
+  videoUrl: text("video_url"),
+  blocks: jsonb("blocks").$type<TeachingBlock[]>().notNull().default([]),
+  passages: text("passages").array(),
+  status: text("status").notNull().default("draft"), // draft, scheduled, published
+  publishAt: timestamp("publish_at"),
+  featured: boolean("featured").notNull().default(false),
+  viewCount: integer("view_count").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+const optionalText = (max: number) => z.string().trim().max(max).nullish();
+
+export const insertTeachingSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  dek: optionalText(400),
+  kind: z.string().trim().min(1).max(40).default("Insights"),
+  ref: optionalText(120),
+  author: z.string().trim().min(1).max(120),
+  series: optionalText(120),
+  part: z.number().int().min(1).nullish(),
+  coverUrl: optionalText(1000),
+  videoUrl: optionalText(1000),
+  blocks: z.array(teachingBlockSchema).max(400).default([]),
+  passages: z.array(z.string().max(120)).max(60).nullish(),
+  status: z.enum(["draft", "scheduled", "published"]).default("draft"),
+  publishAt: z.coerce.date().nullish(),
+  featured: z.boolean().default(false),
+});
+
+export type InsertTeaching = z.infer<typeof insertTeachingSchema>;
+export type Teaching = typeof teachings.$inferSelect;
+
+/** Whether a draft/scheduled/published record should be visible to the public. */
+export function isLive(item: { status: string; publishAt: Date | string | null }, now = new Date()): boolean {
+  if (item.status === "published") return true;
+  return item.status === "scheduled" && !!item.publishAt && new Date(item.publishAt) <= now;
+}

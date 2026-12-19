@@ -1,62 +1,34 @@
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Badge } from "@/components/ui/badge";
-import { Calendar, User } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 interface OutlineViewerProps {
   isOpen: boolean;
   onClose: () => void;
   title: string;
-  preacher: string;
-  date: string;
-  serviceDay: string;
+  byline: string;
   content: string;
 }
 
-export function OutlineViewer({
-  isOpen,
-  onClose,
-  title,
-  preacher,
-  date,
-  serviceDay,
-  content,
-}: OutlineViewerProps) {
+export function OutlineViewer({ isOpen, onClose, title, byline, content }: OutlineViewerProps) {
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([`${title}\n${byline}\n\n${content}`], { type: "text/plain" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${title.replace(/[^\w\s-]/g, "").trim()} - outline.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-3xl max-h-[80vh] flex flex-col">
-        <DialogHeader>
-          <div className="mb-2">
-            <Badge variant="outline" className="text-primary border-primary/50">
-              {serviceDay}
-            </Badge>
-          </div>
-          <DialogTitle className="text-2xl font-serif text-[#b5621b]">
-            {title}
-          </DialogTitle>
-          <DialogDescription className="flex items-center gap-4 mt-2">
-            <span className="flex items-center gap-1">
-              <User className="h-4 w-4" />
-              {preacher}
-            </span>
-            <span className="flex items-center gap-1">
-              <Calendar className="h-4 w-4" />
-              {date}
-            </span>
-          </DialogDescription>
-        </DialogHeader>
-        
-        <ScrollArea className="flex-1 mt-4 p-4 border rounded-md bg-muted/30">
-          <div className="prose prose-sm md:prose-base max-w-none dark:prose-invert whitespace-pre-wrap font-serif leading-relaxed">
-            {content}
-          </div>
-        </ScrollArea>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-3xl max-h-[84vh] flex flex-col rounded-none border-[var(--o-line2)] bg-[var(--o-card)]">
+        <DialogTitle className="serif text-3xl font-normal">{title}</DialogTitle>
+        <DialogDescription className="eyebrow">{byline}</DialogDescription>
+        <div className="flex-1 overflow-y-auto whitespace-pre-wrap serif text-lg leading-relaxed border-y border-[var(--o-line)] py-4">
+          {content}
+        </div>
+        <button type="button" className="chip self-start" onClick={download}>
+          (download outline)
+        </button>
       </DialogContent>
     </Dialog>
   );

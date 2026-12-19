@@ -1,176 +1,150 @@
-import { Sun, BookOpen, Flame, Heart, Users, Target } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useState } from "react";
+import { Link } from "wouter";
+import { Eyebrow } from "@/components/site";
+import { Collapse, ParallaxImage, Reveal, Stagger, StaggerItem, Unveil } from "@/components/motion";
+import { img } from "@/lib/church";
 
-const logoImage = "/images/OTPC-removebg-preview.png";
+const PILLARS = [
+  { title: "Our vision", body: "To see a generation awakened to the power of revival and transformed by the presence of God." },
+  { title: "Our mission", body: "To make disciples through Scripture-centred teaching, Spirit empowerment, and loving community." },
+  { title: "Our community", body: "A diverse family united by faith, growing together in love and service to one another." },
+];
 
-const coreBeliefs = [
+const BELIEFS = [
   {
     title: "The Holy Bible",
-    description: "We believe the Bible is the inspired, infallible Word of God and our final authority in all matters of faith and practice.",
+    body: "We believe the Bible is the inspired, infallible Word of God and our final authority in all matters of faith and practice.",
+    ref: "2 Timothy 3:16",
   },
   {
     title: "Salvation by Grace",
-    description: "We believe that salvation is by grace through faith in Jesus Christ alone, not by works.",
+    body: "We believe that salvation is by grace through faith in Jesus Christ alone, not by works.",
+    ref: "Ephesians 2:8–9",
   },
   {
     title: "The Holy Spirit",
-    description: "We believe in the baptism and empowerment of the Holy Spirit for every believer.",
+    body: "We believe in the baptism and empowerment of the Holy Spirit for every believer.",
+    ref: "Acts 1:8",
   },
   {
     title: "The Second Coming",
-    description: "We believe in the literal, physical return of Jesus Christ to establish His kingdom.",
+    body: "We believe in the literal, physical return of Jesus Christ to establish His kingdom.",
+    ref: "Acts 1:11",
   },
 ];
 
-const teamMembers = [
-  {
-    name: "Pastor John Bisina",
-    role: "Senior Pastor",
-    initials: "PJ",
-  },
-  {
-    name: "Oluranti Rosemary Bisina",
-    role: "Women Coordinator",
-    intials: "ORB"
-  }
+// Portraits can be added by giving a leader an `image` path.
+const LEADERS: { name: string; role: string; initials: string; image?: string }[] = [
+  { name: "Pastor John Bisina", role: "Senior Pastor", initials: "JB" },
+  { name: "Oluranti Rosemary Bisina", role: "Women Coordinator", initials: "ORB" },
 ];
 
 export default function AboutPage() {
+  const [open, setOpen] = useState(0);
+
   return (
-    <main className="min-h-screen py-8 md:py-12">
-      <div className="max-w-7xl mx-auto px-4">
-        <section className="mb-16 md:mb-24">
-          <div className="text-center mb-12">
-            <img src={logoImage} alt="Old Time Power Church" className="h-32 w-32 mx-auto mb-6" />
-            <h1 className="font-serif text-3xl md:text-5xl font-bold mb-4">About Us</h1>
-            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              Preparing the Way for the Lord
-            </p>
-          </div>
+    <main>
+      <section className="px-page pt-14 pb-16">
+        <Reveal className="gx items-end">
+          <Eyebrow label="About us" sub="01 • 04" />
+          <h1 className="h-page m-0">A revival church preparing the way for the Lord, one generation at a time.</h1>
+        </Reveal>
+      </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
-            <Card className="text-center">
-              <CardContent className="p-6">
-                <div className="w-14 h-14 rounded-full bg-[#efc64e]/20 flex items-center justify-center mx-auto mb-4">
-                  <Target className="h-7 w-7 text-[#b5621b]" />
-                </div>
-                <h3 className="font-serif text-xl font-semibold mb-2">Our Vision</h3>
-                <p className="text-muted-foreground text-sm">
-                  To see a generation awakened to the power of revival and transformed by the presence of God.
-                </p>
-              </CardContent>
-            </Card>
+      <section className="px-page flex flex-col gap-14 pb-[110px]">
+        <Unveil src={img("cathedral")} alt="A cathedral nave with light falling toward a hanging cross" className="aspect-[16/11] min-[861px]:aspect-[16/8]" />
+        <Reveal className="gx">
+          <p className="serif m-0 text-[28px] leading-[1.3]">
+            Old Time Power Church gathers in Warri, Delta State, around an open Bible and an open heaven.
+          </p>
+          <p className="m-0 text-base leading-[1.75] text-[var(--o-mute)] max-w-[620px]">
+            We are a family that believes the God of the old revivals has not changed. We teach the Scriptures carefully,
+            pray expecting answers, and make room for the Holy Spirit to move, three times every week.
+          </p>
+        </Reveal>
+      </section>
 
-            <Card className="text-center">
-              <CardContent className="p-6">
-                <div className="w-14 h-14 rounded-full bg-[#efc64e]/20 flex items-center justify-center mx-auto mb-4">
-                  <Heart className="h-7 w-7 text-[#b5621b]" />
-                </div>
-                <h3 className="font-serif text-xl font-semibold mb-2">Our Mission</h3>
-                <p className="text-muted-foreground text-sm">
-                  To make disciples through Scripture-centred teaching, Spirit empowerment, and loving community.
-                </p>
-              </CardContent>
-            </Card>
+      <section aria-label="Vision, mission and community" className="px-page pb-[110px]">
+        <Stagger className="g3">
+          {PILLARS.map((p, i) => (
+            <StaggerItem key={p.title} className="flex flex-col gap-4 border-t border-[var(--o-line2)] pt-5">
+              <span className="flex justify-between items-baseline">
+                <span className="serif text-[28px]">{p.title}</span>
+                <span className="serif italic text-[var(--o-ember-ink)]">0{i + 1}</span>
+              </span>
+              <p className="m-0 text-sm leading-relaxed text-[var(--o-mute)]">{p.body}</p>
+            </StaggerItem>
+          ))}
+        </Stagger>
+      </section>
 
-            <Card className="text-center">
-              <CardContent className="p-6">
-                <div className="w-14 h-14 rounded-full bg-[#efc64e]/20 flex items-center justify-center mx-auto mb-4">
-                  <Users className="h-7 w-7 text-[#b5621b]" />
-                </div>
-                <h3 className="font-serif text-xl font-semibold mb-2">Our Community</h3>
-                <p className="text-muted-foreground text-sm">
-                  A diverse family united by faith, growing together in love and service to one another.
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-        </section>
-
-        <section className="mb-16 md:mb-24">
-          <div className="text-center mb-10">
-            <h2 className="font-serif text-3xl md:text-4xl font-bold mb-4">Our Core Beliefs</h2>
-            <p className="text-muted-foreground max-w-xl mx-auto">
-              The foundational truths that guide our faith and practice
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-            {coreBeliefs.map((belief, index) => (
-              <Card key={index} className="overflow-visible">
-                <CardContent className="p-6">
-                  <h3 className="font-serif text-lg font-semibold mb-2">{belief.title}</h3>
-                  <p className="text-muted-foreground text-sm">{belief.description}</p>
-                </CardContent>
-              </Card>
+      <section aria-labelledby="beliefs-h" className="relative overflow-hidden text-[#F3EBE2] bg-[#0C0A09]">
+        <ParallaxImage src={img("curtain")} />
+        <div aria-hidden="true" className="absolute inset-0 bg-[rgba(12,10,9,0.78)]" />
+        <div className="px-page relative gx py-[100px]">
+          <Reveal>
+            <Eyebrow label="What we believe" sub="02 • 04" />
+            <h2 id="beliefs-h" className="h-section mt-6 mb-0">Four things we hold fast.</h2>
+          </Reveal>
+          <Stagger className="border-t border-[rgba(243,235,226,0.25)]">
+            {BELIEFS.map((b, i) => (
+              <StaggerItem key={b.title} className="border-b border-[rgba(243,235,226,0.25)]">
+                <button type="button" onClick={() => setOpen(open === i ? -1 : i)} aria-expanded={open === i} className="w-full flex justify-between items-baseline gap-5 bg-transparent border-0 py-6 text-left cursor-pointer text-inherit">
+                  <span className="flex items-baseline gap-5">
+                    <span className="serif italic text-sm opacity-70">0{i + 1}</span>
+                    <span className="serif text-[clamp(24px,2.6vw,36px)] leading-tight">{b.title}</span>
+                  </span>
+                  <span aria-hidden="true" className={`serif text-3xl leading-none transition-transform duration-300 ${open === i ? "rotate-45" : ""}`}>+</span>
+                </button>
+                <Collapse open={open === i}>
+                  <div className="pb-6 pl-10 flex flex-col gap-3 max-w-[560px]">
+                    <p className="m-0 leading-[1.7] text-[rgba(243,235,226,0.85)]">{b.body}</p>
+                    <span className="serif italic text-[#EFC64E]">{b.ref}</span>
+                  </div>
+                </Collapse>
+              </StaggerItem>
             ))}
-          </div>
-        </section>
+          </Stagger>
+        </div>
+      </section>
 
-        <section className="mb-16 md:mb-24">
-          <div className="text-center mb-10">
-            <h2 className="font-serif text-3xl md:text-4xl font-bold mb-4">Our Leadership</h2>
-            <p className="text-muted-foreground max-w-xl mx-auto">
-              Meet the dedicated team serving our church family
+      <section aria-labelledby="lead-h" className="px-page flex flex-col gap-12 py-[110px]">
+        <Reveal className="gx">
+          <Eyebrow label="Leadership" sub="03 • 04" />
+          <h2 id="lead-h" className="h-section m-0">Shepherds who serve the house.</h2>
+        </Reveal>
+        <Stagger className="grid gap-4 grid-cols-1 min-[861px]:grid-cols-[repeat(2,minmax(0,380px))] min-[861px]:justify-end">
+          {LEADERS.map((l) => (
+            <StaggerItem key={l.name} className="flex flex-col gap-3">
+              <div className="ph aspect-[4/5] flex items-center justify-center">
+                {l.image ? (
+                  <img src={l.image} alt={l.name} loading="lazy" />
+                ) : (
+                  <span aria-hidden="true" className="serif italic text-6xl text-[rgba(243,235,226,0.35)]">{l.initials}</span>
+                )}
+              </div>
+              <span className="serif text-[26px] leading-tight">{l.name}</span>
+              <span className="eyebrow text-[var(--o-mute)]">{l.role}</span>
+            </StaggerItem>
+          ))}
+        </Stagger>
+      </section>
+
+      <section aria-label="A common question" className="bg-[#F1EAE0] text-[#17110E]">
+        <div className="px-page gx py-20">
+          <Eyebrow label="Questions" sub="04 • 04" />
+          <Reveal className="flex flex-col gap-6 max-w-[760px]">
+            <h2 className="h-section m-0">Is Old Time Power a religious club?</h2>
+            <p className="m-0 text-[15px] leading-[1.7] text-[#4A3F37]">
+              No. It is a family of ordinary people who have met an extraordinary God. You do not need to know the songs, own
+              a Bible or have your life in order to come. Sit anywhere. Ask anything.
             </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-4xl mx-auto">
-            {teamMembers.map((member, index) => (
-              <Card key={index} className="text-center overflow-visible">
-                <CardContent className="p-6">
-                  <Avatar className="w-20 h-20 mx-auto mb-4">
-                    <AvatarFallback className="bg-gradient-to-br from-[#221672] to-[#583922] text-white text-xl font-semibold">
-                      {member.initials}
-                    </AvatarFallback>
-                  </Avatar>
-                  <h3 className="font-serif font-semibold mb-1">{member.name}</h3>
-                  <p className="text-muted-foreground text-sm">{member.role}</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </section>
-
-        <section className="bg-muted/30 rounded-2xl p-8 md:p-12">
-          <div className="text-center mb-10">
-            <h2 className="font-serif text-3xl md:text-4xl font-bold mb-4">Service Schedule</h2>
-            <p className="text-muted-foreground">
-              Join us for our weekly gatherings
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-            <div className="bg-background rounded-xl p-6 text-center">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#b5621b] to-[#efc64e] flex items-center justify-center mx-auto mb-4">
-                <Sun className="h-6 w-6 text-white" />
-              </div>
-              <h3 className="font-serif font-semibold text-lg mb-1">Sunday</h3>
-              <p className="text-2xl font-bold text-primary mb-2">8:00 AM</p>
-              <p className="text-muted-foreground text-sm">Saviour's Exaltation Service</p>
+            <div>
+              <Link href="/contact" className="chip !bg-[#17110E] !text-[#F1EAE0]">(plan your first visit)</Link>
             </div>
-
-            <div className="bg-background rounded-xl p-6 text-center">
-              <div className="w-12 h-12 rounded-full bg-[#221672] flex items-center justify-center mx-auto mb-4">
-                <BookOpen className="h-6 w-6 text-white" />
-              </div>
-              <h3 className="font-serif font-semibold text-lg mb-1">Tuesday</h3>
-              <p className="text-2xl font-bold text-primary mb-2">5:00 PM</p>
-              <p className="text-muted-foreground text-sm">Scripture Expository Service</p>
-            </div>
-
-            <div className="bg-background rounded-xl p-6 text-center">
-              <div className="w-12 h-12 rounded-full bg-[#583922] flex items-center justify-center mx-auto mb-4">
-                <Flame className="h-6 w-6 text-white" />
-              </div>
-              <h3 className="font-serif font-semibold text-lg mb-1">Friday</h3>
-              <p className="text-2xl font-bold text-primary mb-2">5:00 PM</p>
-              <p className="text-muted-foreground text-sm">Spirit Empowerment Service</p>
-            </div>
-          </div>
-        </section>
-      </div>
+          </Reveal>
+        </div>
+      </section>
     </main>
   );
 }
