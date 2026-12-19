@@ -269,7 +269,7 @@
   }
   .title-card > span {
     font-family: "Bodoni Moda", serif;
-    font-size: clamp(9px, 8cqw, 40px);
+    font-size: clamp(7px, 8cqw, 40px);
     line-height: 1.15;
     display: -webkit-box;
     -webkit-box-orient: vertical;

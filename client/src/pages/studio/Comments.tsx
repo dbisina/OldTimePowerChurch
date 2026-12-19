@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Comment } from "@shared/schema";
-import { Empty, Shell, Tabs } from "./ui";
+import { Empty, Pager, Shell, Tabs, usePaged } from "./ui";
 import { act, send, shortDate, useAdmin, useIsPhone } from "./lib";
 
 export type AdminComment = Comment & { sermonTitle: string; sermonSlug: string };
@@ -31,7 +31,8 @@ export default function Comments() {
   const [reply, setReply] = useState("");
 
   const rows = data.filter((c) => stateOf(c) === tab && (!sermon || c.sermonId === sermon));
-  const groups = Array.from(new Set(rows.map((c) => c.sermonId))).map((id) => rows.filter((c) => c.sermonId === id));
+  const { rows: shown, ...pager } = usePaged(rows, `${tab}|${sermon}`);
+  const groups = Array.from(new Set(shown.map((c) => c.sermonId))).map((id) => shown.filter((c) => c.sermonId === id));
   const discussed = Object.values(
     data.reduce<Record<string, { id: string; title: string; n: number }>>((all, c) => {
       (all[c.sermonId] ??= { id: c.sermonId, title: c.sermonTitle, n: 0 }).n++;
@@ -103,6 +104,7 @@ export default function Comments() {
           </AnimatePresence>
         </section>
       ))}
+      <Pager {...pager} />
     </Shell>
   );
 }

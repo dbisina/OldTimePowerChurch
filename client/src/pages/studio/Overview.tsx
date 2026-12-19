@@ -4,7 +4,7 @@ import { BookOpen, Plus, Settings, Users, BarChart3, Inbox } from "lucide-react"
 import type { Announcement, Message, Sermon, Subscriber, Teaching } from "@shared/schema";
 import { useNextGathering } from "@/lib/content";
 import { clockLabel } from "@/lib/church";
-import { Stagger, StaggerItem } from "@/components/motion";
+import { passagesOf } from "@/lib/scripture";
 import { Pill, Shell } from "./ui";
 import { act, currentUser, send, shortDate, useAdmin, useIsPhone } from "./lib";
 import type { AdminComment } from "./Comments";
@@ -67,10 +67,10 @@ export default function Overview() {
   const unread = requests.filter((m) => m.status === "unread").length;
 
   const todo: { text: string; action: string; run: () => void }[] = [];
-  for (const s of sermons.filter((s) => !s.scriptures?.filter(Boolean).length).slice(0, 2))
-    todo.push({ text: `“${s.title}” has no scripture linked`, action: "Add passages", run: () => navigate(`/sermons/${s.id}`) });
+  for (const s of sermons.filter((s) => !passagesOf(s).length).slice(0, 2))
+    todo.push({ text: `“${s.title.trim()}” has no scripture linked`, action: "Add passages", run: () => navigate(`/sermons/${s.id}`) });
   for (const s of sermons.filter((s) => !s.outline).slice(0, 2))
-    todo.push({ text: `“${s.title}” is missing an outline`, action: "Upload outline", run: () => navigate(`/sermons/${s.id}`) });
+    todo.push({ text: `“${s.title.trim()}” is missing an outline`, action: "Upload outline", run: () => navigate(`/sermons/${s.id}`) });
   for (const a of news) {
     if (!a.expiresAt) continue;
     const days = Math.ceil((+new Date(a.expiresAt) - Date.now()) / DAY);
@@ -135,16 +135,16 @@ export default function Overview() {
           </>
         )}
 
-        <Stagger className="nosb flex gap-3 overflow-x-auto min-[861px]:grid min-[861px]:grid-cols-2 min-[1181px]:grid-cols-4">
+        <div className="nosb flex shrink-0 gap-3 overflow-x-auto min-[861px]:grid min-[861px]:grid-cols-2 min-[1181px]:grid-cols-4">
           {[
             <Stat key="v" label="Sermon views" value={sermons.reduce((n, s) => n + (s.viewCount ?? 0), 0)} note="All time · bars show site views this week" bars={[...(analytics?.viewsByDay ?? [])].sort((a, b) => a.date.localeCompare(b.date)).slice(-7).map((d) => Number(d.views))} />,
             <Stat key="t" label="Teaching reads" value={teachings.reduce((n, t) => n + t.viewCount, 0)} note={`${teachings.length} teachings`} />,
             <Stat key="s" label="New subscribers" value={newSubs.reduce((a, b) => a + b, 0)} note="In the last 7 days" bars={newSubs} />,
             <Stat key="p" label="Prayer requests" value={requests.length} note={`${unread} unread`} bars={lastWeek(requests.map((m) => m.createdAt))} />,
           ].map((card, i) => (
-            <StaggerItem key={i} className="min-w-[210px] min-[861px]:min-w-0">{card}</StaggerItem>
+            <div key={i} className="min-w-[210px] min-[861px]:min-w-0">{card}</div>
           ))}
-        </Stagger>
+        </div>
 
         <div className="grid items-start gap-4 min-[1181px]:grid-cols-[1.5fr_1fr]">
           <section className="overflow-hidden rounded-xl border border-[var(--o-line)]">

@@ -1,3 +1,4 @@
+import { Thumb } from "@/components/Thumb";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useRoute, useSearch } from "wouter";
 import { motion } from "framer-motion";
@@ -6,7 +7,7 @@ import type { Chapter, Sermon, Subscriber } from "@shared/schema";
 import { serviceDays, type ServiceDay } from "@shared/schema";
 import { OutlineViewer } from "@/components/OutlineViewer";
 import { findReferences } from "@/lib/scripture";
-import { img, timecode, youtubeId } from "@/lib/church";
+import { timecode, youtubeId, thumbSources } from "@/lib/church";
 import { useGatherings } from "@/lib/content";
 import { toast } from "@/hooks/use-toast";
 import { Empty, Field, Seg, Shell, Toggle } from "./ui";
@@ -218,7 +219,6 @@ export default function SermonForm() {
 
   const found = findReferences(form.outline).filter((r) => !form.scriptures.includes(r));
   const video = form.kind === "video";
-  const thumbnail = form.thumbnailUrl || (youtubeId(form.videoUrl) ? `https://img.youtube.com/vi/${youtubeId(form.videoUrl)}/hqdefault.jpg` : img("stage"));
   const length = form.trim === "custom" && form.end ? toSeconds(form.end) - toSeconds(form.start) : 0;
   const checks: [string, boolean][] = [
     ...(video ? ([["Video linked", !!youtubeId(form.videoUrl)], ["Trimmed to the sermon", form.trim === "custom" && !!form.start]] as [string, boolean][]) : []),
@@ -286,7 +286,7 @@ export default function SermonForm() {
       <span className="s-label">How it will look</span>
       <div className="flex flex-col gap-2.5">
         <span className="relative block aspect-[16/10] overflow-hidden rounded-[10px]">
-          <img src={thumbnail} alt="" className="h-full w-full object-cover" />
+          <Thumb sources={thumbSources(form)} title={form.title.trim() || "Untitled sermon"} />
           {length > 0 && <span className="absolute bottom-2.5 left-2.5 bg-[#F3EBE2] px-1.5 text-[10px] text-[#0C0A09]">{timecode(length)}</span>}
         </span>
         <span className="s-label">{form.date} · {form.serviceDay}</span>
