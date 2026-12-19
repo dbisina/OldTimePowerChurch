@@ -1,3 +1,5 @@
+import { Thumb } from "@/components/Thumb";
+import { useWrittenStudies, WrittenStudies } from "@/components/WrittenStudies";
 import { useState } from "react";
 import { Link } from "wouter";
 import { motion, useScroll, useTransform } from "framer-motion";
@@ -6,7 +8,7 @@ import { SiFacebook, SiTelegram } from "react-icons/si";
 import { Arrow, Eyebrow, Pager, PlayDot, SectionHead, SignupForm } from "@/components/site";
 import { EASE, Headline, ParallaxImage, Reveal, Stagger, StaggerItem, Swap, Unveil } from "@/components/motion";
 import { useAnnouncements, useGatherings, useNextGathering, useSermons, useTeachings } from "@/lib/content";
-import { CHURCH, VERSES, clockLabel, dayMonth, durationLabel, gatheringDay, img, sermonThumb, stripHtml } from "@/lib/church";
+import { CHURCH, VERSES, clockLabel, dayMonth, durationLabel, gatheringDay, img, stripHtml, thumbSources, preview } from "@/lib/church";
 import type { Sermon } from "@shared/schema";
 
 interface HomePageProps {
@@ -18,22 +20,6 @@ const heroItem = (delay: number) => ({
   animate: { opacity: 1, y: 0 },
   transition: { duration: 0.8, delay, ease: EASE },
 });
-
-function Avatars({ names, ring }: { names: string[]; ring: string }) {
-  return (
-    <>
-      {names.map((name, i) => (
-        <span
-          key={name}
-          className="block w-[34px] h-[34px] rounded-full overflow-hidden border-2"
-          style={{ borderColor: ring, marginLeft: i ? -10 : 0 }}
-        >
-          <img src={img(name)} alt="" className="w-full h-full object-cover" />
-        </span>
-      ))}
-    </>
-  );
-}
 
 function Hero({ latest, onConnectClick }: { latest?: Sermon; onConnectClick: () => void }) {
   const next = useNextGathering();
@@ -89,7 +75,7 @@ function Hero({ latest, onConnectClick }: { latest?: Sermon; onConnectClick: () 
             <Link href="/contact" className="chip chip-light !text-lg">
               (plan a visit)
             </Link>
-            <Link href="/sermons" className="serif italic text-lg underline underline-offset-4 decoration-1 lnk">
+            <Link href="/sermons" className="serif text-lg underline underline-offset-4 decoration-1 lnk">
               (watch live on Sunday)
             </Link>
           </motion.div>
@@ -119,12 +105,6 @@ function Hero({ latest, onConnectClick }: { latest?: Sermon; onConnectClick: () 
             <Link className="lnk" href="/contact">Prayer</Link>
             <button type="button" onClick={onConnectClick} className="lnk flex items-center gap-1.5 mt-3.5 bg-transparent border-0 p-0 text-inherit cursor-pointer">
               Join us <Arrow />
-            </button>
-            <button type="button" onClick={onConnectClick} aria-label="Join the family" className="flex items-center bg-transparent border-0 p-0 cursor-pointer">
-              <Avatars names={["candles", "reading", "pray"]} ring="#F3EBE2" />
-              <span className="-ml-2.5 w-[34px] h-[34px] rounded-full bg-[#F3EBE2] text-[#0C0A09] flex items-center justify-center">
-                <Plus size={14} />
-              </span>
             </button>
           </nav>
         </motion.div>
@@ -336,11 +316,13 @@ function LatestSermon({ sermon }: { sermon?: Sermon }) {
       <div className="grid gap-10 grid-cols-1 min-[861px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Reveal className="h-full">
           <Link href={href} aria-label={`Play: ${sermon.title}`} className="group zoom ph relative block h-full aspect-[16/10] text-[#F3EBE2]">
-            <img src={sermonThumb(sermon)} alt="" loading="lazy" />
+            <Thumb sources={thumbSources(sermon)} title={sermon.title} />
+            {sermon.videoUrl && (
             <span className="absolute left-5 bottom-[18px] flex items-center gap-2.5 text-xs [text-shadow:0_1px_10px_rgba(0,0,0,0.8)]">
               <PlayDot />
               Watch{length ? ` · ${length}` : ""}
             </span>
+            )}
           </Link>
         </Reveal>
         <Reveal delay={0.12} className="flex flex-col justify-between gap-7 border-t border-[var(--o-line)] pt-4">
@@ -358,13 +340,13 @@ function LatestSermon({ sermon }: { sermon?: Sermon }) {
           </div>
           <div className="flex flex-col gap-[18px]">
             <p className="serif m-0 text-[40px] leading-[1.08] tracking-[-0.01em]">{sermon.title}</p>
-            {sermon.excerpt && <p className="m-0 text-xs leading-[1.65] text-[var(--o-mute)] max-w-[380px]">{sermon.excerpt}</p>}
+            {sermon.excerpt && <p className="line-clamp-4 m-0 text-xs leading-[1.65] text-[var(--o-mute)] max-w-[380px]">{preview(sermon)}</p>}
             {!!sermon.scriptures?.length && (
-              <p className="serif italic m-0 text-[15px] text-[var(--o-mute)]">{sermon.scriptures.slice(0, 3).join(" · ")}</p>
+              <p className="serif m-0 text-[15px] text-[var(--o-mute)]">{sermon.scriptures.slice(0, 3).join(" · ")}</p>
             )}
           </div>
           <div className="flex gap-3 flex-wrap">
-            <Link href={href} className="chip">(watch the sermon)</Link>
+            <Link href={href} className="chip">({sermon.videoUrl ? "watch" : "read"} the sermon)</Link>
             <Link href="/scripture" className="chip-text">(read the teaching)</Link>
           </div>
         </Reveal>
@@ -379,18 +361,19 @@ function Around({ latest }: { latest?: Sermon }) {
 
   const cards = [
     ...(latest
-      ? [{ key: "sermon", tag: "Message", image: sermonThumb(latest), title: latest.title, dek: "The latest sermon, with its outline and passages.", href: `/sermons/${latest.slug}` }]
+      ? [{ key: "sermon", tag: "Message", image: thumbSources(latest), title: latest.title, dek: "The latest sermon, with its outline and passages.", href: `/sermons/${latest.slug}` }]
       : []),
-    ...shown.map((a, i) => ({
+    ...shown.map((a) => ({
       key: a.id,
       tag: a.kind === "event" ? dayMonth(a.publishedAt) : "Notice",
-      image: a.graphicUrl ?? img(["candles-bw", "pray", "biblecandle", "stage"][i % 4]),
+      image: [a.graphicUrl],
       title: a.title,
       dek: stripHtml(a.contentHtml).slice(0, 110),
       href: "/announcements",
     })),
-    { key: "study", tag: "Connect", image: img("reading"), title: "Tuesday Bible study", dek: "Bring a Bible and a question. We read together, slowly.", href: "/contact" },
   ];
+
+  if (!cards.length) return null;
 
   return (
     <section aria-labelledby="around-h" className="px-page flex flex-col gap-7 pt-5 pb-[110px]">
@@ -400,12 +383,12 @@ function Around({ latest }: { latest?: Sermon }) {
         </h2>
         <Link href="/announcements" className="chip-text hide-sm">(all announcements)</Link>
       </div>
-      <Stagger className="nosb grid grid-flow-col auto-cols-[minmax(270px,1fr)] gap-3.5 overflow-x-auto snap-x">
+      <Stagger className="nosb grid grid-flow-col auto-cols-[minmax(270px,400px)] gap-3.5 overflow-x-auto snap-x">
         {cards.map((c) => (
           <StaggerItem key={c.key} className="snap-start h-full">
             <Link href={c.href} className="zoom h-full flex flex-col overflow-hidden rounded-[14px] border border-[var(--o-line)] bg-[var(--o-card)]">
               <span className="ph relative block aspect-[4/3]">
-                <img src={c.image} alt="" loading="lazy" />
+                <Thumb sources={c.image} title={c.title} />
                 <span className="absolute top-3.5 left-3.5 rounded-full bg-[rgba(12,10,9,0.55)] text-[#F3EBE2] px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em] uppercase">
                   {c.tag}
                 </span>
@@ -439,9 +422,6 @@ function Belong({ onConnectClick }: { onConnectClick: () => void }) {
             </p>
           </div>
           <div className="flex items-center gap-3.5">
-            <span className="flex">
-              <Avatars names={["candles", "reading", "pray"]} ring="var(--o-bg)" />
-            </span>
             <span className="text-[13px] leading-snug">
               <span className="serif text-[22px]">One family</span>
               <br />
@@ -535,12 +515,27 @@ export function Faq({ label = "06 • 06" }: { label?: string }) {
 }
 
 const RATIOS = ["aspect-[4/5]", "aspect-[4/3]", "aspect-[4/5]"];
-const FALLBACKS = ["john-bw", "hands", "pews-bw"];
+
+/** Until teachings are written, the home page offers the latest written messages. */
+function WrittenRow() {
+  if (!useWrittenStudies().length) return null;
+  return (
+    <section aria-labelledby="written-h" className="px-page flex flex-col gap-8 pt-[110px] pb-[100px]">
+      <Reveal className="gx">
+        <Eyebrow label="Scripture" sub="Read along" />
+        <h2 id="written-h" className="serif m-0 leading-[1.15]" style={{ fontSize: "clamp(28px, 2.6vw, 40px)" }}>
+          Read slowly through the Scriptures with us, one message at a time.
+        </h2>
+      </Reveal>
+      <WrittenStudies step={3} />
+    </section>
+  );
+}
 
 function TeachingsRow() {
   const { teachings } = useTeachings();
   const [page, setPage] = useState(0);
-  if (!teachings.length) return null;
+  if (!teachings.length) return <WrittenRow />;
   const pages = Math.ceil(teachings.length / 3);
   const shown = teachings.slice(page * 3, page * 3 + 3);
 
@@ -558,7 +553,7 @@ function TeachingsRow() {
             <StaggerItem key={t.id}>
               <Link href={`/scripture/${t.slug}`} className="zoom flex flex-col gap-3">
                 <span className={`ph block ${RATIOS[i]}`}>
-                  <img src={t.coverUrl ?? img(FALLBACKS[i])} alt="" loading="lazy" />
+                  <Thumb sources={[t.coverUrl]} title={t.title} />
                 </span>
                 <span className="text-[10px] font-medium tracking-[0.1em] uppercase text-[var(--o-mute)]">
                   {t.kind}

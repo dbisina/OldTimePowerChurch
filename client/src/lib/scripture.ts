@@ -10,7 +10,7 @@ export interface Passage {
 }
 
 export async function fetchPassage(ref: string, translation: Translation): Promise<Passage> {
-  const res = await fetch(`https://bible-api.com/${encodeURIComponent(ref)}?translation=${translation}`);
+  const res = await fetch(`https://bible-api.com/${encodeURIComponent(ref.replace(/–/g, "-"))}?translation=${translation}`);
   if (!res.ok) throw new Error("Passage not found");
   const data = await res.json();
   return {
@@ -43,4 +43,10 @@ export const REFERENCE_PATTERN = new RegExp(`\\b(?:${BOOKS}) \\d{1,3}(?::\\d{1,3
 
 export function findReferences(text: string): string[] {
   return Array.from(new Set(text.match(REFERENCE_PATTERN) ?? []));
+}
+
+/** The passages listed on a message, or those written in its text when none were listed. */
+export function passagesOf(sermon: { scriptures: string[] | null; outline: string | null }): string[] {
+  if (sermon.scriptures?.length) return sermon.scriptures;
+  return findReferences(sermon.outline ?? "").slice(0, 12);
 }

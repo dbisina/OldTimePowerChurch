@@ -57,7 +57,7 @@ export function Navbar({ onConnectClick }: { onConnectClick: () => void }) {
                 href={link.href}
                 aria-current={isActive(link.href) ? "page" : undefined}
                 className={`relative py-1 ${
-                  isActive(link.href) ? "serif italic text-[15px]" : "lnk opacity-[0.82] hover:opacity-100"
+                  isActive(link.href) ? "serif text-[15px]" : "lnk opacity-[0.82] hover:opacity-100"
                 }`}
               >
                 {link.label}
@@ -130,7 +130,7 @@ export function Navbar({ onConnectClick }: { onConnectClick: () => void }) {
                     href={link.href}
                     onClick={() => setMenuOpen(false)}
                     className={`serif block text-[38px] leading-[1.15] py-2 ${
-                      isActive(link.href) ? "italic text-[var(--o-ember-ink)]" : ""
+                      isActive(link.href) ? "text-[var(--o-ember-ink)]" : ""
                     }`}
                   >
                     {link.label}

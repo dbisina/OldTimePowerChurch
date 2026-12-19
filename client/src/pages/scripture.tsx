@@ -1,13 +1,15 @@
+import { Thumb } from "@/components/Thumb";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { motion, useScroll, useSpring } from "framer-motion";
 import { SignupForm } from "@/components/site";
+import { WrittenStudies } from "@/components/WrittenStudies";
 import { Headline, Reveal, Stagger, StaggerItem, Unveil } from "@/components/motion";
 import { TeachingBlocks, VersePanel } from "@/components/TeachingBlocks";
 import { useSermons, useTeachings } from "@/lib/content";
 import { findReferences, type Translation } from "@/lib/scripture";
-import { img, sermonThumb, VERSES, youtubeId } from "@/lib/church";
+import { img, thumbSources, VERSES, youtubeId } from "@/lib/church";
 import type { Teaching } from "@shared/schema";
 
 const SIZES = [16, 18, 20];
@@ -96,7 +98,7 @@ function Reader({ teaching, all }: { teaching: Teaching; all: Teaching[] }) {
           {teaching.series ? `${teaching.series} · Part ${teaching.part ?? at + 1} of ${series.length}` : teaching.kind}
         </span>
         <Headline key={teaching.id} text={teaching.title} className="serif m-0 max-w-[1100px] text-[clamp(48px,6.6vw,104px)] leading-[0.98] tracking-[-0.02em]" />
-        {teaching.dek && <p className="serif italic m-0 text-xl text-[var(--o-mute)] max-w-[640px]">{teaching.dek}</p>}
+        {teaching.dek && <p className="serif m-0 text-xl text-[var(--o-mute)] max-w-[640px]">{teaching.dek}</p>}
         <span className="text-xs text-[var(--o-mute)]">
           {teaching.author} · {minutes} min read · {passages.length} passages
         </span>
@@ -113,7 +115,7 @@ function Reader({ teaching, all }: { teaching: Teaching; all: Teaching[] }) {
 
       <figure className="px-page m-0 flex flex-col gap-2">
         <Unveil src={teaching.coverUrl ?? img("pews-bw")} alt="" className="aspect-[16/10] min-[861px]:aspect-[21/8]" />
-        {teaching.ref && <figcaption className="serif italic text-sm text-[var(--o-mute)] text-right">{teaching.ref}</figcaption>}
+        {teaching.ref && <figcaption className="serif text-sm text-[var(--o-mute)] text-right">{teaching.ref}</figcaption>}
       </figure>
 
       <div className="px-page pt-[72px] pb-[110px] grid gap-14 items-start grid-cols-1 min-[861px]:grid-cols-[180px_minmax(0,1fr)] min-[1181px]:grid-cols-[220px_minmax(0,1fr)_340px]">
@@ -125,7 +127,7 @@ function Reader({ teaching, all }: { teaching: Teaching; all: Teaching[] }) {
               </span>
               {sections.map((s, i) => (
                 <a key={i} href={`#section-${i}`} className="lnk flex gap-3 border-t border-[var(--o-line)] pt-2.5 text-[13px]">
-                  <span className="serif italic text-[var(--o-faint)]">0{i + 1}</span>
+                  <span className="serif text-[var(--o-faint)]">0{i + 1}</span>
                   {s}
                 </a>
               ))}
@@ -151,7 +153,7 @@ function Reader({ teaching, all }: { teaching: Teaching; all: Teaching[] }) {
             <nav aria-label="Series" className="flex justify-between gap-6 border-t border-[var(--o-line2)] pt-6 text-base">
               {previous ? (
                 <Link href={`/scripture/${previous.slug}`} className="lnk flex flex-col gap-1">
-                  <span className="serif italic text-sm">(previous part)</span>
+                  <span className="serif text-sm">(previous part)</span>
                   <span className="serif text-xl">{previous.title}</span>
                 </Link>
               ) : (
@@ -159,7 +161,7 @@ function Reader({ teaching, all }: { teaching: Teaching; all: Teaching[] }) {
               )}
               {following && (
                 <Link href={`/scripture/${following.slug}`} className="lnk flex flex-col gap-1 text-right">
-                  <span className="serif italic text-sm">(next part)</span>
+                  <span className="serif text-sm">(next part)</span>
                   <span className="serif text-xl">{following.title}</span>
                 </Link>
               )}
@@ -184,7 +186,7 @@ function Reader({ teaching, all }: { teaching: Teaching; all: Teaching[] }) {
           {sermon && (
             <Link href={`/sermons/${sermon.slug}`} className="zoom grid grid-cols-[110px_minmax(0,1fr)] gap-3.5 items-center border-t border-[var(--o-line)] pt-4">
               <span className="ph block aspect-[16/10]">
-                <img src={sermonThumb(sermon)} alt="" />
+                <Thumb sources={thumbSources(sermon)} title={sermon.title} />
               </span>
               <span className="serif text-lg leading-tight">{sermon.title}</span>
             </Link>
@@ -206,7 +208,7 @@ function Library({ teachings, current }: { teachings: Teaching[]; current?: stri
           <StaggerItem key={t.id}>
             <Link href={`/scripture/${t.slug}`} className="zoom flex flex-col gap-3">
               <span className="ph block aspect-[4/3]">
-                <img src={t.coverUrl ?? img("john-bw")} alt="" loading="lazy" />
+                <Thumb sources={[t.coverUrl]} title={t.title} />
               </span>
               <span className="eyebrow text-[var(--o-mute)]">
                 {t.kind}
@@ -217,6 +219,15 @@ function Library({ teachings, current }: { teachings: Teaching[]; current?: stri
           </StaggerItem>
         ))}
       </Stagger>
+    </section>
+  );
+}
+
+function Messages() {
+  return (
+    <section aria-labelledby="written-h" className="px-page pb-[110px] flex flex-col gap-6">
+      <h2 id="written-h" className="h-section m-0">From our messages</h2>
+      <WrittenStudies />
     </section>
   );
 }
@@ -233,19 +244,22 @@ export default function ScripturePage() {
 
   if (!teaching) {
     return (
-      <main className="px-page flex flex-col items-center gap-8 text-center py-24">
+      <main>
+      <div className="px-page flex flex-col items-center gap-8 text-center py-24">
         <span className="eyebrow">Scripture</span>
         <Headline text={slug ? "That teaching is not here." : "Read along with us."} className="h-page m-0" />
         <Reveal className="flex flex-col items-center gap-8">
           <blockquote className="serif italic m-0 text-2xl max-w-[640px] leading-[1.4] text-[var(--o-mute)]">
             “{VERSES[2].text}” {VERSES[2].ref}
           </blockquote>
-          <p className="m-0 max-w-md">Written teachings are on the way. Leave your email and we will send the word each week.</p>
+          <p className="m-0 max-w-md">Read the messages below, or leave your email and we will send the word each week.</p>
           <div className="w-full max-w-md text-left">
             <SignupForm />
           </div>
           <Link href="/sermons" className="chip">(watch the sermons)</Link>
         </Reveal>
+      </div>
+      {!slug && <Messages />}
       </main>
     );
   }
@@ -254,6 +268,7 @@ export default function ScripturePage() {
     <main>
       <Reader key={teaching.id} teaching={teaching} all={teachings} />
       <Library teachings={teachings} current={teaching.id} />
+      {!slug && <Messages />}
     </main>
   );
 }

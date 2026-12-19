@@ -34,9 +34,9 @@ const BELIEFS = [
 ];
 
 // Portraits can be added by giving a leader an `image` path.
-const LEADERS: { name: string; role: string; initials: string; image?: string }[] = [
-  { name: "Pastor John Bisina", role: "Senior Pastor", initials: "JB" },
-  { name: "Oluranti Rosemary Bisina", role: "Women Coordinator", initials: "ORB" },
+const LEADERS: { name: string; role: string; image?: string }[] = [
+  { name: "Pastor John Bisina", role: "Senior Pastor" },
+  { name: "Oluranti Rosemary Bisina", role: "Women Coordinator" },
 ];
 
 export default function AboutPage() {
@@ -70,7 +70,7 @@ export default function AboutPage() {
             <StaggerItem key={p.title} className="flex flex-col gap-4 border-t border-[var(--o-line2)] pt-5">
               <span className="flex justify-between items-baseline">
                 <span className="serif text-[28px]">{p.title}</span>
-                <span className="serif italic text-[var(--o-ember-ink)]">0{i + 1}</span>
+                <span className="serif text-[var(--o-ember-ink)]">0{i + 1}</span>
               </span>
               <p className="m-0 text-sm leading-relaxed text-[var(--o-mute)]">{p.body}</p>
             </StaggerItem>
@@ -91,7 +91,7 @@ export default function AboutPage() {
               <StaggerItem key={b.title} className="border-b border-[rgba(243,235,226,0.25)]">
                 <button type="button" onClick={() => setOpen(open === i ? -1 : i)} aria-expanded={open === i} className="w-full flex justify-between items-baseline gap-5 bg-transparent border-0 py-6 text-left cursor-pointer text-inherit">
                   <span className="flex items-baseline gap-5">
-                    <span className="serif italic text-sm opacity-70">0{i + 1}</span>
+                    <span className="serif text-sm opacity-70">0{i + 1}</span>
                     <span className="serif text-[clamp(24px,2.6vw,36px)] leading-tight">{b.title}</span>
                   </span>
                   <span aria-hidden="true" className={`serif text-3xl leading-none transition-transform duration-300 ${open === i ? "rotate-45" : ""}`}>+</span>
@@ -99,7 +99,7 @@ export default function AboutPage() {
                 <Collapse open={open === i}>
                   <div className="pb-6 pl-10 flex flex-col gap-3 max-w-[560px]">
                     <p className="m-0 leading-[1.7] text-[rgba(243,235,226,0.85)]">{b.body}</p>
-                    <span className="serif italic text-[#EFC64E]">{b.ref}</span>
+                    <span className="serif text-[#EFC64E]">{b.ref}</span>
                   </div>
                 </Collapse>
               </StaggerItem>
@@ -116,13 +116,11 @@ export default function AboutPage() {
         <Stagger className="grid gap-4 grid-cols-1 min-[861px]:grid-cols-[repeat(2,minmax(0,380px))] min-[861px]:justify-end">
           {LEADERS.map((l) => (
             <StaggerItem key={l.name} className="flex flex-col gap-3">
-              <div className="ph aspect-[4/5] flex items-center justify-center">
-                {l.image ? (
+              {l.image && (
+                <div className="ph aspect-[4/5]">
                   <img src={l.image} alt={l.name} loading="lazy" />
-                ) : (
-                  <span aria-hidden="true" className="serif italic text-6xl text-[rgba(243,235,226,0.35)]">{l.initials}</span>
-                )}
-              </div>
+                </div>
+              )}
               <span className="serif text-[26px] leading-tight">{l.name}</span>
               <span className="eyebrow text-[var(--o-mute)]">{l.role}</span>
             </StaggerItem>

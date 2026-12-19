@@ -1,3 +1,4 @@
+import { Thumb } from "@/components/Thumb";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { SignupForm } from "@/components/site";
@@ -12,8 +13,6 @@ const FILTERS = [
   { id: "event", label: "Events" },
   { id: "notice", label: "Notices" },
 ] as const;
-
-const ART = ["stage", "candles-bw", "biblecandle", "john-bw"];
 
 /** Downloads an all-day calendar entry for the announcement's date. */
 function addToCalendar(a: Announcement) {
@@ -75,7 +74,7 @@ export default function AnnouncementsPage() {
             </span>
             <h2 className="h-section m-0">{feature.title}</h2>
             <p className="m-0 leading-relaxed text-[rgba(243,235,226,0.85)] max-w-[620px]">{stripHtml(feature.contentHtml).slice(0, 220)}</p>
-            {feature.verse && <span className="serif italic text-[#EFC64E]">{feature.verse}</span>}
+            {feature.verse && <span className="serif text-[#EFC64E]">{feature.verse}</span>}
             <div className="flex flex-wrap gap-3">
               <button type="button" className="chip chip-light" onClick={() => setOpen(feature)}>(read more)</button>
               {feature.kind === "event" && (
@@ -106,13 +105,13 @@ export default function AnnouncementsPage() {
         {isLoading ? (
           <div className="h-40 bg-[var(--o-chip)] animate-pulse" aria-busy="true" />
         ) : !rows.length ? (
-          <p className="serif italic text-xl text-[var(--o-mute)] text-center py-16 m-0">
+          <p className="serif text-xl text-[var(--o-mute)] text-center py-16 m-0">
             {isError ? "Announcements could not be loaded." : "Nothing here just now."}
           </p>
         ) : (
           <Stagger key={filter} className="flex flex-col border-t border-[var(--o-line2)]">
             <AnimatePresence>
-              {rows.map((a, i) => (
+              {rows.map((a) => (
                 <StaggerItem key={a.id}>
                   <motion.button
                     type="button"
@@ -128,7 +127,7 @@ export default function AnnouncementsPage() {
                       <span className="text-[13px] leading-relaxed text-[var(--o-mute)]">{stripHtml(a.contentHtml).slice(0, 160)}</span>
                     </span>
                     <span className="ph block aspect-[4/3]">
-                      <img src={a.graphicUrl ?? img(ART[i % ART.length])} alt="" loading="lazy" />
+                      <Thumb sources={[a.graphicUrl]} title={a.title} />
                     </span>
                   </motion.button>
                 </StaggerItem>
@@ -154,7 +153,7 @@ export default function AnnouncementsPage() {
               {open.contentHtml && (
                 <div className="leading-[1.75] [&_p]:mb-3 [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5" dangerouslySetInnerHTML={{ __html: open.contentHtml }} />
               )}
-              {open.verse && <p className="serif italic text-lg m-0 text-[var(--o-ember-ink)]">{open.verse}</p>}
+              {open.verse && <p className="serif text-lg m-0 text-[var(--o-ember-ink)]">{open.verse}</p>}
               {open.kind === "event" && (
                 <button type="button" className="chip self-start" onClick={() => addToCalendar(open)}>(add to my calendar)</button>
               )}
