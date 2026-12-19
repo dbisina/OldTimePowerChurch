@@ -1,198 +1,166 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Menu, X } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
-import { ThemeToggle } from "./ThemeToggle";
+import { AnimatePresence, motion } from "framer-motion";
+import { Logo } from "@/components/site";
+import { useTheme } from "@/components/ThemeProvider";
+import { EASE } from "@/components/motion";
+import { CHURCH } from "@/lib/church";
 
-const navItems = [
-  { label: "Home",          href: "/" },
-  { label: "Sermons",       href: "/sermons" },
-  { label: "About Us",      href: "/about" },
-  { label: "Contact",       href: "/contact" },
+export const NAV_LINKS = [
+  { label: "Home", href: "/" },
+  { label: "Sermons", href: "/sermons" },
+  { label: "Scripture", href: "/scripture" },
+  { label: "About", href: "/about" },
   { label: "Announcements", href: "/announcements" },
+  { label: "Contact", href: "/contact" },
 ];
 
-interface NavbarProps {
-  onConnectClick: () => void;
-}
-
-export function Navbar({ onConnectClick }: NavbarProps) {
+export function Navbar({ onConnectClick }: { onConnectClick: () => void }) {
   const [location] = useLocation();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const { theme, toggleTheme } = useTheme();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const overHero = location === "/";
+
+  useEffect(() => setMenuOpen(false), [location]);
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 24);
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
+  const isActive = (href: string) => (href === "/" ? location === "/" : location.startsWith(href));
 
   return (
-    <header
-      className={`fixed z-50 w-full flex justify-center transition-all duration-500 ease-out ${
-        scrolled ? "top-4 px-4 pointer-events-none" : "top-0 px-0 pointer-events-auto"
-      }`}
-    >
-      <nav 
-        className={`pointer-events-auto flex items-center justify-between transition-all duration-500 ease-out
-          ${scrolled 
-            ? "w-full max-w-6xl h-16 rounded-2xl backdrop-blur-xl bg-background/80 border border-border shadow-lg shadow-black/5 px-4 md:px-6" 
-            : "w-full max-w-7xl h-20 bg-transparent border-transparent px-4 md:px-8"
-          }
-        `}
+    <>
+      <motion.header
+        initial={{ opacity: 0, y: -16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.7, ease: EASE }}
+        className={`px-page flex items-center justify-between gap-6 py-[26px] z-30 ${
+          overHero ? "absolute inset-x-0 top-0 text-[#F3EBE2]" : "relative"
+        }`}
       >
-
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-2 xs:gap-3 group min-w-0 flex-shrink-0" data-testid="link-home-logo">
-          <motion.div
-            animate={{ scale: scrolled ? 0.88 : 1 }}
-            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-            className="relative flex-shrink-0"
-          >
-            <img
-              src="/images/OTPC-removebg-preview.png"
-              alt="Old Time Power Church"
-              className="h-8 w-8 xs:h-9 xs:w-9 md:h-11 md:w-11 3xl:h-14 3xl:w-14 object-contain drop-shadow-md"
-            />
-            {scrolled && (
-              <span className="absolute -inset-1 rounded-full bg-primary/10 blur-sm pointer-events-none" />
-            )}
-          </motion.div>
-
-          {/* Hide text completely on fold (<360px), show abbreviated on xs, full on sm+ */}
-          <motion.span className={`font-serif font-bold leading-none tracking-tight transition-all duration-400
-            hidden xs:block
-            text-sm xs:text-base sm:text-lg 3xl:text-2xl
-            ${scrolled ? "text-gold-gradient" : "text-foreground"}`}
-          >
-            <span className="sm:hidden xs:inline">Old Time</span>
-            <span className="hidden sm:inline">Old Time Power</span>
-          </motion.span>
-        </Link>
-
-        {/* Desktop nav - hidden below lg on fold/phones, show at md */}
-        <div className="hidden md:flex items-center gap-0 lg:gap-0.5 3xl:gap-1">
-          {navItems.map((item) => {
-            const active = location === item.href;
-            return (
-              <Link key={item.href} href={item.href}>
-                <div
-                  className={`relative px-3 lg:px-4 3xl:px-5 py-2 rounded-lg
-                    text-xs lg:text-sm 3xl:text-base font-medium transition-all duration-200 cursor-pointer
-                    ${active
-                      ? "text-primary"
-                      : "text-foreground/70 hover:text-foreground hover:bg-foreground/5"
-                    }`}
-                  data-testid={`link-nav-${item.label.toLowerCase().replace(/\s/g, "-")}`}
-                >
-                  {item.label}
-                  {active && (
-                    <motion.div
-                      layoutId="nav-indicator"
-                      className="absolute bottom-1 left-1/2 -translate-x-1/2 h-0.5 w-4 rounded-full bg-primary shadow-gold-xs"
-                      transition={{ type: "spring", stiffness: 350, damping: 30 }}
-                    />
-                  )}
-                </div>
+        <div className="flex items-center gap-11">
+          <Link href="/" aria-label="Old Time Power Church, home">
+            <Logo />
+          </Link>
+          <nav aria-label="Main" className="hide-sm flex items-baseline gap-[26px] text-[13px]">
+            {NAV_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={isActive(link.href) ? "page" : undefined}
+                className={`relative py-1 ${
+                  isActive(link.href) ? "serif italic text-[15px]" : "lnk opacity-[0.82] hover:opacity-100"
+                }`}
+              >
+                {link.label}
+                {isActive(link.href) && (
+                  <motion.span
+                    layoutId="nav-mark"
+                    className="absolute -bottom-0.5 left-0 right-0 h-px bg-[var(--o-ember)]"
+                  />
+                )}
               </Link>
-            );
-          })}
+            ))}
+          </nav>
         </div>
-
-        {/* Right controls */}
-        <div className="flex items-center gap-1.5 xs:gap-2 flex-shrink-0">
-          <ThemeToggle />
-
-          {/* Connect button - hidden on fold (<360px), icon only on xs, full on sm+ */}
+        <div className="flex items-center gap-3">
           <button
-            onClick={onConnectClick}
-            className="hidden xs:inline-flex items-center justify-center relative overflow-hidden
-              bg-primary text-primary-foreground
-              text-xs sm:text-sm 3xl:text-base font-medium tracking-wide
-              px-4 py-1.5 rounded-lg
-              shadow-gold-sm hover:shadow-gold-md hover:-translate-y-[1px]
-              transition-all duration-300 ease-out active:scale-[0.97]"
-            data-testid="button-connect"
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Switch between light and dark mode"
+            className={`hide-sm flex items-center gap-1.5 border-0 text-[11px] tracking-[0.02em] px-2 py-1 min-h-[26px] whitespace-nowrap ${
+              overHero ? "bg-[#F3EBE2] text-[#0C0A09]" : "bg-[var(--o-inv)] text-[var(--o-inv-ink)]"
+            }`}
           >
-            <span className="relative z-10">Connect</span>
-            <span className="absolute inset-0 rounded-lg bg-white/0 hover:bg-white/10 transition-colors duration-300 pointer-events-none" />
+            {theme === "dark" ? "light mode" : "dark mode"}
+            <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--o-ember)]" />
           </button>
-
-          {/* Hamburger - show on all except md+ */}
           <button
-            className="md:hidden p-1.5 xs:p-2 rounded-lg hover:bg-foreground/8 transition-colors"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            data-testid="button-mobile-menu"
-            aria-label="Toggle menu"
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Open menu"
+            aria-expanded={menuOpen}
+            className={`chip show-sm !text-[15px] ${overHero ? "chip-light" : ""}`}
           >
-            <AnimatePresence mode="wait">
-              {mobileMenuOpen ? (
-                <motion.div key="close" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.2 }}>
-                  <X className="h-4 w-4 xs:h-5 xs:w-5" />
-                </motion.div>
-              ) : (
-                <motion.div key="menu" initial={{ rotate: 90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: -90, opacity: 0 }} transition={{ duration: 0.2 }}>
-                  <Menu className="h-4 w-4 xs:h-5 xs:w-5" />
-                </motion.div>
-              )}
-            </AnimatePresence>
+            (menu)
           </button>
         </div>
-      </nav>
+      </motion.header>
 
-      {/* Mobile dropdown menu */}
       <AnimatePresence>
-        {mobileMenuOpen && (
+        {menuOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -8, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.98 }}
-            transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
-            className={`md:hidden absolute left-4 right-4 rounded-2xl backdrop-blur-xl bg-background/95 border border-border shadow-2xl overflow-hidden ${scrolled ? 'top-24' : 'top-20'}`}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
+            initial={{ clipPath: "inset(0% 0% 100% 0%)" }}
+            animate={{ clipPath: "inset(0% 0% 0% 0%)" }}
+            exit={{ clipPath: "inset(0% 0% 100% 0%)" }}
+            transition={{ duration: 0.5, ease: EASE }}
+            className="fixed inset-0 z-50 flex flex-col gap-8 overflow-y-auto bg-[var(--o-bg)] text-[var(--o-ink)] px-5 pt-[26px] pb-10"
           >
-            <div className="flex flex-col p-4 gap-1">
-              {navItems.map((item, i) => (
+            <div className="flex items-center justify-between">
+              <Logo />
+              <button type="button" className="chip !text-[15px]" onClick={() => setMenuOpen(false)}>
+                (close)
+              </button>
+            </div>
+            <motion.nav
+              aria-label="Mobile"
+              className="flex flex-col"
+              initial="hidden"
+              animate="shown"
+              variants={{ shown: { transition: { staggerChildren: 0.05, delayChildren: 0.15 } } }}
+            >
+              {NAV_LINKS.map((link) => (
                 <motion.div
-                  key={item.href}
-                  initial={{ opacity: 0, x: -12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.05, duration: 0.3 }}
+                  key={link.href}
+                  variants={{ hidden: { opacity: 0, x: -24 }, shown: { opacity: 1, x: 0 } }}
+                  className="border-b border-[var(--o-line)]"
                 >
-                  <Link href={item.href}>
-                    <div
-                      className={`px-3 xs:px-4 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
-                        location === item.href
-                          ? "bg-primary/12 text-primary"
-                          : "text-foreground/80 hover:bg-foreground/5 hover:text-foreground"
-                      }`}
-                      onClick={() => setMobileMenuOpen(false)}
-                      data-testid={`link-mobile-nav-${item.label.toLowerCase().replace(/\s/g, "-")}`}
-                    >
-                      {item.label}
-                    </div>
+                  <Link
+                    href={link.href}
+                    onClick={() => setMenuOpen(false)}
+                    className={`serif block text-[38px] leading-[1.15] py-2 ${
+                      isActive(link.href) ? "italic text-[var(--o-ember-ink)]" : ""
+                    }`}
+                  >
+                    {link.label}
                   </Link>
                 </motion.div>
               ))}
-
-              {/* Connect in mobile menu - always show full label here */}
-              <motion.div
-                initial={{ opacity: 0, x: -12 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: navItems.length * 0.05, duration: 0.3 }}
-                className="pt-2"
+            </motion.nav>
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                className="pill"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onConnectClick();
+                }}
               >
-                <button
-                  onClick={() => { setMobileMenuOpen(false); onConnectClick(); }}
-                  className="w-full bg-primary text-primary-foreground text-sm font-medium px-5 py-3 rounded-lg shadow-gold-sm active:scale-[0.98] transition-all"
-                  data-testid="button-mobile-connect"
-                >
-                  Connect
-                </button>
-              </motion.div>
+                Join us
+              </button>
+              <button type="button" className="pill" onClick={toggleTheme}>
+                Switch to {theme === "dark" ? "light" : "dark"} mode
+              </button>
             </div>
+            <p className="m-0 text-[13px] leading-relaxed text-[var(--o-mute)]">
+              Sundays 8:00 AM · Tuesdays &amp; Fridays 5:00 PM
+              <br />
+              {CHURCH.city}, {CHURCH.country}
+            </p>
           </motion.div>
         )}
       </AnimatePresence>
-    </header>
+    </>
   );
 }
