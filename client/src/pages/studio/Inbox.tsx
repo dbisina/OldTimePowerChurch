@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import type { Message } from "@shared/schema";
 import { Collapse } from "@/components/motion";
 import { useGatherings } from "@/lib/content";
-import { Empty, Pill, Shell, Tabs } from "./ui";
+import { Empty, Pager, Pill, Shell, Tabs, usePaged } from "./ui";
 import { InboxSwitch } from "./Comments";
 import { act, send, shortDate, useAdmin } from "./lib";
 
@@ -18,6 +18,7 @@ export default function Inbox() {
   const [open, setOpen] = useState<string | null>(null);
 
   const rows = data.filter((m) => match(m, tab));
+  const { rows: shown, ...pager } = usePaged(rows, tab);
   const mark = (id: string, status: "read" | "unread" | "archived", done?: string) => act(() => send("PUT", `/api/admin/messages/${id}`, { status }), done);
   const remove = (id: string) => {
     if (window.confirm("Delete this message for good?")) void act(() => send("DELETE", `/api/admin/messages/${id}`), "Deleted");
@@ -33,7 +34,7 @@ export default function Inbox() {
       <Tabs value={tab} onChange={setTab} options={([["open", "All"], ["prayer", "Prayer"], ["visit", "Visits"], ["archived", "Archived"]] as const).map(([k, l]) => [k, l, data.filter((m) => match(m, k)).length] as const)} />
       {!isLoading && !rows.length && <Empty>No messages.</Empty>}
       <AnimatePresence initial={false}>
-        {rows.map((m) => (
+        {shown.map((m) => (
           <motion.article layout key={m.id} exit={{ opacity: 0, x: -20 }} className="border-b border-[var(--o-line)]">
             <button type="button" aria-expanded={open === m.id} onClick={() => toggle(m)} className="flex w-full items-center gap-3 py-3.5 text-left">
               <span className={`h-2 w-2 shrink-0 rounded-full ${m.status === "unread" ? "bg-[var(--o-ember)]" : "bg-transparent"}`} />
@@ -65,6 +66,7 @@ export default function Inbox() {
           </motion.article>
         ))}
       </AnimatePresence>
+      <Pager {...pager} />
     </Shell>
   );
 }

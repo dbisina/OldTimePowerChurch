@@ -258,3 +258,43 @@ export function Toggle({ label, hint, on, onChange }: { label: string; hint?: st
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="serif px-4 py-10 text-center text-[22px] text-[var(--o-mute)]">{children}</p>;
 }
+
+/** One page of a list. Returns to the first page when `resetKey` (the filters) changes. */
+export function usePaged<T>(items: T[], resetKey: string, size = 20) {
+  const [at, setAt] = useState({ key: resetKey, page: 0 });
+  const last = Math.max(0, Math.ceil(items.length / size) - 1);
+  // Deleting the only row of the last page must not leave the list empty.
+  const page = at.key === resetKey ? Math.min(at.page, last) : 0;
+  const go = (next: number) => {
+    setAt({ key: resetKey, page: next });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  return { rows: items.slice(page * size, (page + 1) * size), page, pages: last + 1, size, total: items.length, go };
+}
+
+export function Pager({ page, pages, size, total, go }: Omit<ReturnType<typeof usePaged>, "rows">) {
+  if (pages < 2) return null;
+  // First, last, and the pages around the current one; 0 marks a gap.
+  const shown = Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - page - 1) <= 1);
+  const slots = shown.flatMap((n, i) => (i && n - shown[i - 1] > 1 ? [0, n] : [n]));
+  return (
+    <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3 pt-4">
+      <span className="text-xs tabular-nums text-[var(--o-faint)]">
+        {page * size + 1}–{Math.min(total, (page + 1) * size)} of {total}
+      </span>
+      <span className="flex items-center gap-1">
+        <button type="button" className="s-btn" disabled={page === 0} onClick={() => go(page - 1)}>Previous</button>
+        {slots.map((n, i) =>
+          n ? (
+            <button key={n} type="button" aria-current={n === page + 1 ? "page" : undefined} onClick={() => go(n - 1)} className={`s-btn hide-sm min-w-[34px] tabular-nums ${n === page + 1 ? "!border-[var(--o-ink)] bg-[var(--o-chip)]" : ""}`}>
+              {n}
+            </button>
+          ) : (
+            <span key={`gap${i}`} className="hide-sm px-1 text-[var(--o-faint)]">…</span>
+          ),
+        )}
+        <button type="button" className="s-btn" disabled={page === pages - 1} onClick={() => go(page + 1)}>Next</button>
+      </span>
+    </nav>
+  );
+}

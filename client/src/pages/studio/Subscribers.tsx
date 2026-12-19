@@ -5,7 +5,7 @@ import type { Subscriber } from "@shared/schema";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "@/hooks/use-toast";
-import { Empty, Field, Pill, Shell } from "./ui";
+import { Empty, Field, Pager, Pill, Shell, usePaged } from "./ui";
 import { act, DAY_LABEL, dateInput, downloadCsv, send, shortDate, useAdmin } from "./lib";
 
 export default function Subscribers() {
@@ -24,6 +24,7 @@ export default function Subscribers() {
   const rows = data
     .filter((s) => (!q || `${s.name} ${s.email}`.toLowerCase().includes(q.toLowerCase())) && (!status || s.status === status) && (!source || s.source === source) && (!day || s.preferredServiceDay === day))
     .sort((a, b) => +new Date(b.subscribedAt ?? 0) - +new Date(a.subscribedAt ?? 0));
+  const { rows: shown, ...pager } = usePaged(rows, [q, status, source, day].join("|"));
   const sources = Array.from(new Set(data.map((s) => s.source).filter(Boolean))) as string[];
 
   const exportCsv = () =>
@@ -96,7 +97,7 @@ export default function Subscribers() {
         {select("Service", day, setDay, Object.entries(DAY_LABEL))}
       </div>
       {!isLoading && !rows.length && <Empty>No subscribers match.</Empty>}
-      {rows.map((s) => (
+      {shown.map((s) => (
         <div key={s.id} className="row-hover flex items-center gap-3 border-b border-[var(--o-line)] py-2.5 text-[13px]">
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate">{s.name}</span>
@@ -115,6 +116,7 @@ export default function Subscribers() {
           </DropdownMenu>
         </div>
       ))}
+      <Pager {...pager} />
 
       <Dialog open={!!dialog} onOpenChange={(open) => !open && setDialog(null)}>
         <DialogContent aria-describedby={undefined}>

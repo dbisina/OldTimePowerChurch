@@ -4,12 +4,15 @@ import { Link, useLocation } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, FileText, Play, Plus, Search } from "lucide-react";
 import type { Sermon } from "@shared/schema";
-import { thumbSources, img } from "@/lib/church";
+import { thumbSources } from "@/lib/church";
+import { passagesOf } from "@/lib/scripture";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Empty, Pill, Seg, Shell, Tabs } from "./ui";
+import { Empty, Pager, Pill, Seg, Shell, Tabs, usePaged } from "./ui";
 import { act, DAY_LABEL, send, shortDate, useAdmin, useIsPhone } from "./lib";
 
-const hasRefs = (s: Sermon) => !!s.scriptures?.filter(Boolean).length;
+// Passages listed on a sermon, or else those written in its text.
+const refsOf = (s: Sermon) => passagesOf(s).filter(Boolean);
+const hasRefs = (s: Sermon) => refsOf(s).length > 0;
 const VIEWS = {
   all: () => true,
   draft: (s: Sermon) => s.status === "draft",
@@ -61,11 +64,17 @@ export default function Library() {
           (!after || +new Date(s.date) >= after) &&
           (!f.video || !!s.videoUrl) &&
           (!f.outline || !!s.outline) &&
-          (!q || [s.title, ...(s.scriptures ?? []), ...(s.tags ?? [])].join(" ").toLowerCase().includes(q)),
+          (!q || [s.title, ...refsOf(s), ...(s.tags ?? [])].join(" ").toLowerCase().includes(q)),
       )
       .sort((a, b) => +new Date(b.date) - +new Date(a.date));
   }, [sermons, f]);
 
+  const { rows: shown, ...pager } = usePaged(rows, JSON.stringify(f));
+  const pageTicked = shown.length > 0 && shown.every((s) => selected.includes(s.id));
+  const tickPage = () => setSelected((prev) => {
+    const others = prev.filter((id) => !shown.some((s) => s.id === id));
+    return pageTicked ? others : [...others, ...shown.map((s) => s.id)];
+  });
   const chosen = sermons.filter((s) => selected.includes(s.id));
   const toggle = (id: string) => setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
@@ -112,7 +121,6 @@ export default function Library() {
     </DropdownMenu>
   );
 
-  const thumb = (s: Sermon) => thumbSources(s)[0] ?? img("stage");
   const cols = "grid grid-cols-[28px_minmax(0,2.6fr)_90px_70px_100px_56px_60px_36px] items-center gap-3 px-3.5 py-2.5";
   const box = (on: boolean) => `flex h-[18px] w-[18px] items-center justify-center rounded border border-[var(--o-line2)] ${on ? "bg-[var(--o-inv)] text-[var(--o-inv-ink)]" : ""}`;
 
@@ -194,12 +202,14 @@ export default function Library() {
           <Empty>{sermons.length ? "Nothing matches these filters." : "No sermons yet."}</Empty>
         ) : phone ? (
           <div className="flex flex-col">
-            {rows.map((s) => (
+            {shown.map((s) => (
               <div key={s.id} className="flex items-center gap-3 border-b border-[var(--o-line)] py-3">
                 <Link href={`/sermons/${s.id}`} className="flex min-w-0 flex-1 items-center gap-3">
-                  <img src={thumb(s)} alt="" loading="lazy" className="h-[52px] w-[80px] shrink-0 rounded-md object-cover" />
+                  <span className="block h-[52px] w-[80px] shrink-0 overflow-hidden rounded-md">
+                    <Thumb sources={thumbSources(s)} title={s.title} className="h-full w-full object-cover" />
+                  </span>
                   <span className="flex min-w-0 flex-col gap-1">
-                    <span className="serif truncate text-base">{s.title}</span>
+                    <span className="serif line-clamp-2 text-base leading-snug">{s.title}</span>
                     <span className="flex items-center gap-2 text-[11px] text-[var(--o-faint)]">{shortDate(s.date)} · {DAY_LABEL[s.serviceDay]} <Pill status={s.status} /></span>
                   </span>
                 </Link>
@@ -211,25 +221,27 @@ export default function Library() {
           <div className="overflow-x-auto rounded-xl border border-[var(--o-line)]">
             <div className="min-w-[820px]">
               <div className={`${cols} s-label border-b border-[var(--o-line)] bg-[var(--o-bg2)]`}>
-                <button type="button" aria-label="Select all" className={box(!!rows.length && selected.length === rows.length)} onClick={() => setSelected(selected.length === rows.length ? [] : rows.map((s) => s.id))}>
-                  {selected.length === rows.length && <Check className="h-3 w-3" />}
+                <button type="button" aria-label="Select all on this page" className={box(pageTicked)} onClick={tickPage}>
+                  {pageTicked && <Check className="h-3 w-3" />}
                 </button>
                 <span>Title &amp; scripture</span><span>Service</span><span>Date</span><span>Status</span><span>Assets</span><span className="text-right">Views</span><span />
               </div>
-              {rows.map((s) => (
+              {shown.map((s) => (
                 <div key={s.id} className={`${cols} row-hover border-b border-[var(--o-line)] text-[13px] last:border-0 ${selected.includes(s.id) ? "bg-[var(--o-chip)]" : ""}`}>
                   <button type="button" aria-pressed={selected.includes(s.id)} aria-label={`Select ${s.title}`} className={box(selected.includes(s.id))} onClick={() => toggle(s.id)}>
                     {selected.includes(s.id) && <Check className="h-3 w-3" />}
                   </button>
                   <Link href={`/sermons/${s.id}`} className="flex min-w-0 items-center gap-3">
-                    <img src={thumb(s)} alt="" loading="lazy" className="h-10 w-16 shrink-0 rounded-md object-cover" />
+                    <span className="block h-10 w-16 shrink-0 overflow-hidden rounded-md">
+                      <Thumb sources={thumbSources(s)} title={s.title} className="h-full w-full object-cover" />
+                    </span>
                     <span className="flex min-w-0 flex-col gap-1">
                       <span className="serif truncate text-base">{s.title}</span>
                       <span className="flex flex-wrap gap-1 text-[11px]">
                         {hasRefs(s) ? (
                           <>
-                            {s.scriptures!.filter(Boolean).slice(0, 2).map((r) => <span key={r} className="rounded-full border border-[var(--o-line2)] px-[7px] text-[var(--o-mute)]">{r}</span>)}
-                            {s.scriptures!.length > 2 && <span className="text-[var(--o-faint)]">+{s.scriptures!.length - 2}</span>}
+                            {refsOf(s).slice(0, 2).map((r) => <span key={r} className="rounded-full border border-[var(--o-line2)] px-[7px] text-[var(--o-mute)]">{r}</span>)}
+                            {refsOf(s).length > 2 && <span className="text-[var(--o-faint)]">+{refsOf(s).length - 2}</span>}
                           </>
                         ) : (
                           <span className="text-[var(--o-ember-ink)]">+ Add scripture</span>
@@ -251,6 +263,7 @@ export default function Library() {
             </div>
           </div>
         )}
+        <Pager {...pager} />
       </div>
     </Shell>
   );
