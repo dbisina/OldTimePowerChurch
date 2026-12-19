@@ -6,8 +6,10 @@ import {
   insertAnnouncementSchema,
   insertSubscriberSchema,
   insertWorshipPrayerSchema,
-  insertCommentSchema
+  insertCommentSchema,
+  isLive
 } from "@shared/schema";
+import { registerContentRoutes } from "./content";
 import bcrypt from "bcryptjs";
 import multer from "multer";
 import mammoth from "mammoth";
@@ -75,6 +77,31 @@ const imageUpload = multer({
   }
 });
 
+function unsubscribedPage(): string {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unsubscribed · Old Time Power Church</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;1,6..96,500&family=Inter+Tight:wght@400&display=swap" rel="stylesheet">
+  <style>
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0C0A09;color:#F3EBE2;font:15px/1.5 'Inter Tight',sans-serif;text-align:center;padding:24px}
+    h1{font:400 56px/1.05 'Bodoni Moda',serif;margin:0 0 16px}
+    a{font:italic 500 18px 'Bodoni Moda',serif;background:#F3EBE2;color:#0C0A09;padding:2px 8px 4px;text-decoration:none}
+    p{color:#B5A99D;margin:0 0 28px}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Unsubscribed</h1>
+    <p>You will not receive any more emails from us.</p>
+    <a href="/">(return home)</a>
+  </main>
+</body>
+</html>`;
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -86,6 +113,8 @@ export async function registerRoutes(
     requireWriteAccess,
   );
   app.use("/api/admin/users", requireAdmin);
+
+  registerContentRoutes(app);
 
   // ==================== AUTH ROUTES ====================
 
@@ -211,7 +240,7 @@ export async function registerRoutes(
         sermons = await storage.getAllSermons();
       }
 
-      res.json(sermons);
+      res.json(sermons.filter((s) => isLive(s)));
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch sermons" });
     }
@@ -224,7 +253,7 @@ export async function registerRoutes(
       if (!sermon) {
         sermon = await storage.getSermon(req.params.slug);
       }
-      if (!sermon) {
+      if (!sermon || !isLive(sermon)) {
         return res.status(404).json({ error: "Sermon not found" });
       }
       res.json(sermon);
@@ -247,7 +276,8 @@ export async function registerRoutes(
         announcements = await storage.getAllAnnouncements();
       }
 
-      res.json(announcements);
+      const now = new Date();
+      res.json(announcements.filter((a) => new Date(a.publishedAt) <= now));
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch announcements" });
     }
@@ -273,6 +303,10 @@ export async function registerRoutes(
   app.post("/api/subscribe", async (req: Request, res: Response) => {
     try {
       const { name, email, preferredServiceDay } = req.body;
+      const tag = req.body.tag === "daily-readings" ? "daily-readings" : "newsletter";
+      if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ error: "A name and a valid email are required" });
+      }
 
       // Check if already subscribed
       const existing = await storage.getSubscriberByEmail(email);
@@ -281,6 +315,10 @@ export async function registerRoutes(
           // Reactivate subscription
           await storage.updateSubscriber(existing.id, { status: "active" });
           return res.json({ message: "Subscription reactivated" });
+        }
+        if (!existing.tags?.includes(tag)) {
+          await storage.updateSubscriber(existing.id, { tags: [...(existing.tags ?? []), tag] });
+          return res.json({ message: "Subscription updated" });
         }
         return res.status(400).json({ error: "Email already subscribed" });
       }
@@ -291,7 +329,7 @@ export async function registerRoutes(
         source: "website",
         preferredServiceDay,
         status: "active",
-        tags: ["newsletter"],
+        tags: [tag],
       });
 
       res.status(201).json({ message: "Subscribed successfully", id: subscriber.id });
@@ -453,6 +491,7 @@ export async function registerRoutes(
         ...req.body,
         slug,
         date: req.body.date ? new Date(req.body.date) : new Date(),
+        publishAt: req.body.publishAt ? new Date(req.body.publishAt) : null,
       };
 
       // Fetch YouTube thumbnail if videoUrl is present and thumbnailUrl is missing
@@ -493,7 +532,7 @@ export async function registerRoutes(
       // The frontend doesn't usually send a flag, so we default to true for new sermons
       // Or you can add a checkbox in the UI
       try {
-        const subscribers = await storage.getAllSubscribers();
+        const subscribers = req.body.notify !== false && isLive(newSermon) ? await storage.getAllSubscribers() : [];
         await emailService.sendNewSermonNotification(newSermon, subscribers);
       } catch (emailError) {
         console.error("Failed to trigger email notification:", emailError);
@@ -515,11 +554,17 @@ export async function registerRoutes(
       if (body.date) {
         body.date = new Date(body.date);
       }
+      if (body.publishAt) {
+        body.publishAt = new Date(body.publishAt);
+      }
 
       // Remove fields that shouldn't be passed to the update
       delete body.id;
       delete body.createdAt;
       delete body.updatedAt;
+      const notify = body.notify === true;
+      delete body.notify;
+      const previous = notify ? await storage.getSermon(req.params.id) : undefined;
 
       // Fetch YouTube thumbnail if videoUrl is present and thumbnailUrl is missing
       if (body.videoUrl && !body.thumbnailUrl) {
@@ -547,6 +592,14 @@ export async function registerRoutes(
       const sermon = await storage.updateSermon(req.params.id, body);
       if (!sermon) {
         return res.status(404).json({ error: "Sermon not found" });
+      }
+      // Email subscribers once, when a sermon first goes public.
+      if (previous && !isLive(previous) && isLive(sermon)) {
+        try {
+          await emailService.sendNewSermonNotification(sermon, await storage.getAllSubscribers());
+        } catch (emailError) {
+          console.error("Failed to trigger email notification:", emailError);
+        }
       }
       res.json(sermon);
     } catch (error) {
@@ -619,8 +672,11 @@ export async function registerRoutes(
       const body = {
         ...req.body,
         publishedAt: req.body.publishedAt ? new Date(req.body.publishedAt) : undefined,
-        expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : null,
+        expiresAt: req.body.expiresAt === undefined ? undefined : req.body.expiresAt ? new Date(req.body.expiresAt) : null,
       };
+      delete body.id;
+      delete body.createdAt;
+      delete body.updatedAt;
 
       const announcement = await storage.updateAnnouncement(req.params.id, body);
       if (!announcement) {
@@ -687,15 +743,7 @@ export async function registerRoutes(
 
       const success = await storage.unsubscribeByToken(token);
       if (success) {
-        res.send(`
-          <html>
-            <body style="font-family: sans-serif; text-align: center; padding: 50px;">
-              <h1>Unsubscribed</h1>
-              <p>You have been successfully unsubscribed from our updates.</p>
-              <a href="/">Return to Home</a>
-            </body>
-          </html>
-        `);
+        res.send(unsubscribedPage());
       } else {
         res.status(404).send("Subscription not found or already unsubscribed");
       }
@@ -931,6 +979,10 @@ export async function registerRoutes(
       }
       if (!sermon) {
         return res.status(404).json({ error: "Sermon not found" });
+      }
+
+      if (!isLive(sermon) || !sermon.allowComments) {
+        return res.status(403).json({ error: "Comments are closed for this sermon" });
       }
 
       const commentData = {

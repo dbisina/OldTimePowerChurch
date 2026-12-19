@@ -1,5 +1,9 @@
 import { Resend } from 'resend';
-import { type Sermon, type Announcement, type Subscriber } from '@shared/schema';
+import { type Sermon, type Announcement, type Subscriber, type Message } from '@shared/schema';
+
+// Visitor-supplied text must never reach an email as markup.
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 if (!process.env.RESEND_API_KEY) {
   console.warn("Missing RESEND_API_KEY environment variable. Email features will be disabled.");
@@ -163,11 +167,11 @@ export class EmailService {
         html: `
                     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
                         <h1>New Comment Pending Approval</h1>
-                        <p><strong>From:</strong> ${comment.authorName} ${comment.authorEmail ? `(${comment.authorEmail})` : ''}</p>
+                        <p><strong>From:</strong> ${escapeHtml(comment.authorName)} ${comment.authorEmail ? `(${escapeHtml(comment.authorEmail)})` : ''}</p>
                         <p><strong>Sermon:</strong> ${sermon.title}</p>
                         
                         <div style="background-color: #f5f5f5; padding: 15px; border-radius: 4px; margin: 20px 0;">
-                            ${comment.content}
+                            ${escapeHtml(comment.content)}
                         </div>
                         
                         <p>Please log in to the admin dashboard to approve or delete this comment.</p>
@@ -184,6 +188,50 @@ export class EmailService {
       console.error("Failed to send admin comment notification:", error);
       return false;
     }
+  }
+
+  async sendAdminMessageNotification(message: Message) {
+    if (!process.env.RESEND_API_KEY) return false;
+
+    // Private prayer requests are read in the Studio, never copied into email.
+    const body = message.isPrivate
+      ? 'This request is marked private. Sign in to the Studio to read it.'
+      : escapeHtml(message.message).replace(/\n/g, '<br />');
+
+    await resend.emails.send({
+      from: getFromEmail(),
+      to: process.env.ADMIN_EMAIL || 'info@otpchurch.org',
+      subject: `New ${message.reason} message`,
+      html: `<div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
+        <p><strong>From:</strong> ${escapeHtml(message.name)} (${escapeHtml(message.email)})</p>
+        <p>${body}</p>
+      </div>`,
+    });
+    return true;
+  }
+
+  /** A one-off note to every active subscriber. Returns how many were accepted. */
+  async sendBroadcast(subject: string, body: string, subscribers: Subscriber[]) {
+    if (!process.env.RESEND_API_KEY) return 0;
+
+    const text = escapeHtml(body).replace(/\n/g, '<br />');
+    const results = await Promise.allSettled(
+      subscribers.map((subscriber) =>
+        resend.emails.send({
+          from: getFromEmail(),
+          to: subscriber.email,
+          subject,
+          html: `<div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
+            <p>${text}</p>
+            <hr style="border: 1px solid #eee; margin: 40px 0 20px;" />
+            <p style="font-size: 12px; color: #666;">
+              <a href="${process.env.App_URL || 'http://localhost:5000'}/api/unsubscribe/${subscriber.unsubscribeToken}">Unsubscribe</a>
+            </p>
+          </div>`,
+        }),
+      ),
+    );
+    return results.filter((r) => r.status === 'fulfilled' && !r.value.error).length;
   }
 }
 
