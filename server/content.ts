@@ -162,9 +162,21 @@ export function registerContentRoutes(app: Express) {
     "/api/admin/teachings/:id",
     handle("Saving the teaching", async (req, res) => {
       const data = insertTeachingSchema.parse(req.body);
+      const [current] = await db
+        .select({ publishAt: teachings.publishAt })
+        .from(teachings)
+        .where(eq(teachings.id, req.params.id));
+      if (!current) return notFound(res);
+      // The editor sends no date for drafts and published pieces; keep the original one.
+      const now = new Date();
+      const earlier = current.publishAt && current.publishAt <= now ? current.publishAt : null;
+      const publishAt =
+        data.status === "scheduled"
+          ? (data.publishAt ?? null)
+          : (data.publishAt ?? earlier ?? (data.status === "published" ? now : null));
       const [row] = await db
         .update(teachings)
-        .set({ ...data, updatedAt: new Date() })
+        .set({ ...data, publishAt, updatedAt: now })
         .where(eq(teachings.id, req.params.id))
         .returning();
       return row ? res.json(row) : notFound(res);
