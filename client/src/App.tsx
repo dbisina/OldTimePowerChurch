@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Switch, Route } from "wouter";
+import { Switch, Route, useLocation } from "wouter";
+import { motion, MotionConfig } from "framer-motion";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -17,6 +18,7 @@ import ContactPage from "@/pages/contact";
 import AdminLoginPage from "@/pages/admin-login";
 import AdminDashboardPage from "@/pages/admin-dashboard";
 import NotFound from "@/pages/not-found";
+import ScripturePage from "@/pages/scripture";
 
 // Check if we're on the admin subdomain
 function isAdminSubdomain(): boolean {
@@ -59,9 +61,13 @@ function RedirectToAdmin() {
 function PublicRouter({ onConnectClick }: { onConnectClick: () => void }) {
   return (
     <Switch>
-      <Route path="/" component={() => <HomePage onConnectClick={onConnectClick} />} />
+      <Route path="/">
+        <HomePage onConnectClick={onConnectClick} />
+      </Route>
       <Route path="/sermons" component={SermonsPage} />
       <Route path="/sermons/:slug" component={SermonDetailPage} />
+      <Route path="/scripture" component={ScripturePage} />
+      <Route path="/scripture/:slug" component={ScripturePage} />
       <Route path="/announcements" component={AnnouncementsPage} />
       <Route path="/about" component={AboutPage} />
       <Route path="/contact" component={ContactPage} />
@@ -86,16 +92,23 @@ function AdminRouter() {
 }
 
 // Public website layout with navbar and footer
-function PublicLayout({ children, onConnectClick }: { children: React.ReactNode; onConnectClick: () => void }) {
+function PublicLayout() {
+  const [location] = useLocation();
   const [connectModalOpen, setConnectModalOpen] = useState(false);
-  
+  const openConnect = () => setConnectModalOpen(true);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [location]);
+
   return (
     <>
-      <div className="min-h-screen flex flex-col">
-        <Navbar onConnectClick={() => setConnectModalOpen(true)} />
-        <div className="flex-1">
-          {children}
-        </div>
+      <div className="min-h-screen flex flex-col relative">
+        <Navbar onConnectClick={openConnect} />
+        {/* Opacity only: a transformed wrapper would break sticky and fixed children. */}
+        <motion.div key={location} className="flex-1" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.45 }}>
+          <PublicRouter onConnectClick={openConnect} />
+        </motion.div>
         <Footer />
       </div>
       <ConnectModal open={connectModalOpen} onOpenChange={setConnectModalOpen} />
@@ -113,24 +126,23 @@ function AdminLayout({ children }: { children: React.ReactNode }) {
 }
 
 function App() {
-  const [connectModalOpen, setConnectModalOpen] = useState(false);
   const isAdmin = isAdminSubdomain();
 
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <TooltipProvider>
-          {isAdmin ? (
-            <AdminLayout>
-              <AdminRouter />
-            </AdminLayout>
-          ) : (
-            <PublicLayout onConnectClick={() => setConnectModalOpen(true)}>
-              <PublicRouter onConnectClick={() => setConnectModalOpen(true)} />
-            </PublicLayout>
-          )}
-          <Toaster />
-        </TooltipProvider>
+        <MotionConfig reducedMotion="user">
+          <TooltipProvider>
+            {isAdmin ? (
+              <AdminLayout>
+                <AdminRouter />
+              </AdminLayout>
+            ) : (
+              <PublicLayout />
+            )}
+            <Toaster />
+          </TooltipProvider>
+        </MotionConfig>
       </ThemeProvider>
     </QueryClientProvider>
   );
