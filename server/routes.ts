@@ -1060,7 +1060,7 @@ export async function registerRoutes(
       const websiteId = process.env.UMAMI_WEBSITE_ID;
 
       if (!websiteId || !process.env.UMAMI_URL || !process.env.UMAMI_API_KEY) {
-        // Umami not configured — fall back to local DB stats
+        // Umami not configured - fall back to local DB stats
         try {
           const stats = await storage.getPageViewStats();
           return res.json(stats);
@@ -1133,7 +1133,7 @@ export async function registerRoutes(
     }
   });
 
-  // Admin: Get sermon analytics (from local DB — not Umami)
+  // Admin: Get sermon analytics (from local DB - not Umami)
   app.get("/api/admin/analytics/sermons", authenticateToken, async (req: Request, res: Response) => {
     try {
       const analytics = await storage.getSermonAnalytics();

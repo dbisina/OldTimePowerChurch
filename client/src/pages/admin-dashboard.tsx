@@ -873,20 +873,20 @@ export default function AdminDashboardPage() {
   };
 
   return (
-    <main className="min-h-screen pt-20 pb-12 bg-background">
-      <div className="max-w-7xl mx-auto px-4">
+    <main className="min-h-screen pt-14 xs:pt-[60px] md:pt-[68px] pb-12 bg-background">
+      <div className="max-w-7xl 3xl:max-w-[1800px] mx-auto px-3 xs:px-4 sm:px-5 lg:px-8 3xl:px-12">
         {/* Header */}
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-10">
           <div>
-            <h1 className="font-serif text-5xl font-bold text-primary mb-2">
+            <h1 className="font-serif font-bold tracking-tight text-gold-gradient text-3xl xs:text-4xl sm:text-5xl 3xl:text-6xl mb-2">
               Admin Dashboard
             </h1>
-            <p className="text-muted-foreground text-lg">Welcome back, {adminUser?.username || adminUser?.email || 'Admin'}</p>
+            <p className="text-muted-foreground text-sm xs:text-base sm:text-lg">Welcome back, {adminUser?.username || adminUser?.email || 'Admin'}</p>
           </div>
           <Button
             onClick={handleLogout}
             variant="outline"
-            className="border-primary/30 hover:bg-destructive/20 hover:border-destructive/50 hover:text-destructive transition-all"
+            className="border-border/50 hover:bg-destructive/10 hover:border-destructive/40 hover:text-destructive transition-all text-xs xs:text-sm rounded-xl"
           >
             <LogOut className="h-4 w-4 mr-2" />
             Logout
@@ -894,10 +894,10 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
-          <Card className="relative overflow-hidden bg-gradient-to-br from-primary/10 to-primary/5 border-primary/20 shadow-lg hover:shadow-xl transition-all">
+        <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-3 xs:gap-4 sm:gap-5 lg:gap-6 mb-8 xs:mb-10">
+          <Card className="relative overflow-hidden rounded-2xl bg-[#050505] border border-white/10 hover:border-white/20 transition-all duration-300">
             <CardHeader className="pb-3 relative">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
+              <CardTitle className="text-xs xs:text-sm font-medium text-muted-foreground flex items-center justify-between">
                 <span>Total Sermons</span>
                 <div className="p-2 rounded-full bg-primary/20">
                   <BookOpen className="h-5 w-5 text-primary" />
@@ -905,7 +905,7 @@ export default function AdminDashboardPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="relative">
-              <div className="text-4xl font-bold text-primary">
+              <div className="text-3xl xs:text-4xl font-bold text-primary">
                 {stats?.totalSermons || 0}
               </div>
               <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1">
@@ -915,9 +915,9 @@ export default function AdminDashboardPage() {
             </CardContent>
           </Card>
 
-          <Card className="relative overflow-hidden bg-gradient-to-br from-primary/10 to-accent/5 border-primary/20 shadow-lg hover:shadow-xl transition-all">
+          <Card className="relative overflow-hidden rounded-2xl bg-card border border-card-border shadow-md hover:shadow-lg transition-all duration-300">
             <CardHeader className="pb-3 relative">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
+              <CardTitle className="text-xs xs:text-sm font-medium text-muted-foreground flex items-center justify-between">
                 <span>Announcements</span>
                 <div className="p-2 rounded-full bg-secondary/20">
                   <Megaphone className="h-5 w-5 text-secondary-foreground dark:text-secondary" />
@@ -925,7 +925,7 @@ export default function AdminDashboardPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="relative">
-              <div className="text-4xl font-bold text-secondary-foreground dark:text-secondary">
+              <div className="text-3xl xs:text-4xl font-bold text-secondary-foreground dark:text-secondary">
                 {stats?.totalAnnouncements || 0}
               </div>
               <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1">
@@ -935,9 +935,9 @@ export default function AdminDashboardPage() {
             </CardContent>
           </Card>
 
-          <Card className="relative overflow-hidden bg-gradient-to-br from-emerald-500/10 to-green-500/5 border-emerald-500/20 shadow-lg hover:shadow-xl transition-all">
+          <Card className="relative overflow-hidden rounded-2xl bg-[#050505] border border-emerald-500/20 hover:border-emerald-500/40 transition-all duration-300">
             <CardHeader className="pb-3 relative">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
+              <CardTitle className="text-xs xs:text-sm font-medium text-muted-foreground flex items-center justify-between">
                 <span>Subscribers</span>
                 <div className="p-2 rounded-full bg-emerald-500/20">
                   <Mail className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
@@ -945,7 +945,7 @@ export default function AdminDashboardPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="relative">
-              <div className="text-4xl font-bold text-emerald-600 dark:text-emerald-400">
+              <div className="text-3xl xs:text-4xl font-bold text-emerald-600 dark:text-emerald-400">
                 {stats?.totalSubscribers || 0}
               </div>
               <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1">
@@ -955,9 +955,9 @@ export default function AdminDashboardPage() {
             </CardContent>
           </Card>
 
-          <Card className="relative overflow-hidden bg-gradient-to-br from-blue-500/10 to-cyan-500/5 border-cyan-500/20 shadow-lg hover:shadow-xl transition-all">
+          <Card className="relative overflow-hidden rounded-2xl bg-[#050505] border border-cyan-500/20 hover:border-cyan-500/40 transition-all duration-300">
             <CardHeader className="pb-3 relative">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center justify-between">
+              <CardTitle className="text-xs xs:text-sm font-medium text-muted-foreground flex items-center justify-between">
                 <span>Analytics</span>
                 <div className="p-2 rounded-full bg-cyan-500/20">
                   <BarChart3 className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
@@ -965,7 +965,7 @@ export default function AdminDashboardPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="relative">
-              <div className="text-4xl font-bold text-cyan-600 dark:text-cyan-400">
+              <div className="text-3xl xs:text-4xl font-bold text-cyan-600 dark:text-cyan-400">
                 {((stats?.activeSubscribers || 0) / Math.max(stats?.totalSubscribers || 1, 1) * 100).toFixed(0)}%
               </div>
               <p className="text-xs text-muted-foreground mt-2">Engagement rate</p>
@@ -975,45 +975,45 @@ export default function AdminDashboardPage() {
 
         {/* Tabs */}
         <Tabs defaultValue="sermons" className="w-full">
-          <TabsList className="w-full md:w-auto bg-muted/50 border border-border p-1.5 mb-8 flex flex-wrap gap-1">
+          <TabsList className="w-full bg-muted/40 border border-border/50 backdrop-blur-sm p-1 xs:p-1.5 mb-6 xs:mb-8 grid grid-cols-4 xs:grid-cols-4 sm:grid-cols-7 gap-0.5 xs:gap-1 rounded-xl">
             <TabsTrigger
               value="sermons"
-              className="flex items-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all"
+              className="flex items-center justify-center gap-1 xs:gap-2 text-[10px] xs:text-xs sm:text-sm data-[state=active]:bg-white data-[state=active]:text-black rounded-lg transition-all duration-200"
             >
               <BookOpen className="h-4 w-4" />
               <span>Sermons</span>
             </TabsTrigger>
             <TabsTrigger
               value="announcements"
-              className="flex items-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all"
+              className="flex items-center justify-center gap-1 xs:gap-2 text-[10px] xs:text-xs sm:text-sm data-[state=active]:bg-white data-[state=active]:text-black rounded-lg transition-all duration-200"
             >
               <Megaphone className="h-4 w-4" />
               <span>Announcements</span>
             </TabsTrigger>
             <TabsTrigger
               value="subscribers"
-              className="flex items-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all"
+              className="flex items-center justify-center gap-1 xs:gap-2 text-[10px] xs:text-xs sm:text-sm data-[state=active]:bg-white data-[state=active]:text-black rounded-lg transition-all duration-200"
             >
               <Mail className="h-4 w-4" />
               <span>Newsletter</span>
             </TabsTrigger>
             <TabsTrigger
               value="worship-prayer"
-              className="flex items-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all"
+              className="flex items-center justify-center gap-1 xs:gap-2 text-[10px] xs:text-xs sm:text-sm data-[state=active]:bg-white data-[state=active]:text-black rounded-lg transition-all duration-200"
             >
               <Music className="h-4 w-4" />
               <span>Worship & Prayer</span>
             </TabsTrigger>
             <TabsTrigger
               value="analytics"
-              className="flex items-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all"
+              className="flex items-center justify-center gap-1 xs:gap-2 text-[10px] xs:text-xs sm:text-sm data-[state=active]:bg-white data-[state=active]:text-black rounded-lg transition-all duration-200"
             >
               <BarChart3 className="h-4 w-4" />
               <span>Analytics</span>
             </TabsTrigger>
             <TabsTrigger
               value="comments"
-              className="flex items-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all"
+              className="flex items-center justify-center gap-1 xs:gap-2 text-[10px] xs:text-xs sm:text-sm data-[state=active]:bg-white data-[state=active]:text-black rounded-lg transition-all duration-200"
             >
               <MessageCircle className="h-4 w-4" />
               <span>Comments</span>
@@ -1025,7 +1025,7 @@ export default function AdminDashboardPage() {
             </TabsTrigger>
             <TabsTrigger
               value="settings"
-              className="flex items-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all"
+              className="flex items-center justify-center gap-1 xs:gap-2 text-[10px] xs:text-xs sm:text-sm data-[state=active]:bg-white data-[state=active]:text-black rounded-lg transition-all duration-200"
             >
               <Settings className="h-4 w-4" />
               <span>Settings</span>
@@ -1036,20 +1036,20 @@ export default function AdminDashboardPage() {
           <TabsContent value="sermons" className="mt-0 space-y-6">
             <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
               <div>
-                <h2 className="text-3xl font-bold text-foreground">Sermon Management</h2>
+                <h2 className="font-serif text-2xl xs:text-3xl font-bold tracking-tight">Sermon Management</h2>
                 <p className="text-muted-foreground mt-1">Create and manage sermon content with video time-ranges</p>
               </div>
               <Dialog open={sermonDialogOpen} onOpenChange={setSermonDialogOpen}>
                 <DialogTrigger asChild>
                   <Button
-                    className="bg-primary text-primary-foreground border-0 shadow-lg hover:bg-primary/90 transition-all"
+                    className="bg-[#FDFBF7] text-[#050505] hover:bg-[#F3F0E6] h-10 rounded-lg font-medium text-sm transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:scale-[1.02] active:scale-[0.98]"
                     onClick={openAddSermonDialog}
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     Add Sermon
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="bg-background border-border max-w-3xl max-h-[90vh] overflow-y-auto">
+                <DialogContent className="max-w-[calc(100vw-16px)] xs:max-w-lg sm:max-w-2xl lg:max-w-3xl max-h-[90dvh] overflow-y-auto rounded-2xl border-border/50 shadow-2xl">
                   <DialogHeader>
                     <DialogTitle className="text-2xl text-foreground">
                       {editingSermon ? "Edit Sermon" : "Add New Sermon"}
@@ -1065,6 +1065,7 @@ export default function AdminDashboardPage() {
                         value={sermonForm.title}
                         onChange={(e) => setSermonForm({ ...sermonForm, title: e.target.value })}
                         placeholder="The Power of Persistent Prayer"
+                        className="rounded-xl border-border/60 focus:border-primary/50"
                       />
                     </div>
 
@@ -1116,12 +1117,13 @@ export default function AdminDashboardPage() {
                           value={sermonForm.preacher}
                           onChange={(e) => setSermonForm({ ...sermonForm, preacher: e.target.value })}
                           placeholder="Pastor John"
+                          className="rounded-xl border-border/60 focus:border-primary/50"
                         />
                       </div>
                       <div>
                         <Label className="mb-2 block">Service Day *</Label>
                         <Select value={sermonForm.serviceDay} onValueChange={(value) => setSermonForm({ ...sermonForm, serviceDay: value })}>
-                          <SelectTrigger>
+                          <SelectTrigger className="rounded-xl border-border/60 focus:border-primary/50">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -1139,6 +1141,7 @@ export default function AdminDashboardPage() {
                         type="date"
                         value={sermonForm.date}
                         onChange={(e) => setSermonForm({ ...sermonForm, date: e.target.value })}
+                        className="rounded-xl border-border/60 focus:border-primary/50"
                       />
                     </div>
 
@@ -1154,6 +1157,7 @@ export default function AdminDashboardPage() {
                             onChange={(e) => setSermonForm({ ...sermonForm, videoUrl: e.target.value })}
                             onBlur={(e) => fetchYouTubeMetadata(e.target.value)}
                             placeholder="https://www.youtube.com/watch?v=..."
+                            className="rounded-xl border-border/60 focus:border-primary/50"
                           />
                           <p className="text-muted-foreground text-xs mt-1">Paste a YouTube URL and we'll auto-fill the title</p>
                         </div>
@@ -1184,6 +1188,7 @@ export default function AdminDashboardPage() {
                               value={sermonForm.startTime}
                               onChange={(e) => setSermonForm({ ...sermonForm, startTime: e.target.value })}
                               placeholder="0:00"
+                              className="rounded-xl border-border/60 focus:border-primary/50"
                             />
                           </div>
                           <div>
@@ -1192,6 +1197,7 @@ export default function AdminDashboardPage() {
                               value={sermonForm.endTime}
                               onChange={(e) => setSermonForm({ ...sermonForm, endTime: e.target.value })}
                               placeholder="45:30"
+                              className="rounded-xl border-border/60 focus:border-primary/50"
                             />
                           </div>
                         </div>
@@ -1204,7 +1210,7 @@ export default function AdminDashboardPage() {
                         value={sermonForm.excerpt}
                         onChange={(e) => setSermonForm({ ...sermonForm, excerpt: e.target.value })}
                         placeholder="Brief description of the sermon..."
-                        className="min-h-[80px]"
+                        className="min-h-[80px] rounded-xl border-border/60 focus:border-primary/50"
                       />
                     </div>
 
@@ -1285,7 +1291,7 @@ export default function AdminDashboardPage() {
                         value={sermonForm.outline}
                         onChange={(e) => setSermonForm({ ...sermonForm, outline: e.target.value })}
                         placeholder="Sermon outline will appear here after uploading a document, or type/paste directly..."
-                        className="min-h-[200px] font-mono text-sm"
+                        className="min-h-[200px] font-mono text-sm rounded-xl border-border/60 focus:border-primary/50"
                       />
                       
                       {/* Preview */}
@@ -1307,6 +1313,7 @@ export default function AdminDashboardPage() {
                           value={sermonForm.scriptures}
                           onChange={(e) => setSermonForm({ ...sermonForm, scriptures: e.target.value })}
                           placeholder="John 3:16, Romans 8:28"
+                          className="rounded-xl border-border/60 focus:border-primary/50"
                         />
                       </div>
                       <div>
@@ -1315,6 +1322,7 @@ export default function AdminDashboardPage() {
                           value={sermonForm.tags}
                           onChange={(e) => setSermonForm({ ...sermonForm, tags: e.target.value })}
                           placeholder="prayer, faith, revival"
+                          className="rounded-xl border-border/60 focus:border-primary/50"
                         />
                       </div>
                     </div>
@@ -1334,7 +1342,7 @@ export default function AdminDashboardPage() {
                     <div className="flex gap-3 pt-4">
                       <Button
                         onClick={handleSaveSermon}
-                        className="flex-1 bg-primary text-primary-foreground border-0 shadow-lg hover:bg-primary/90"
+                        className="flex-1 bg-[#FDFBF7] text-[#050505] hover:bg-[#F3F0E6] h-10 rounded-lg font-medium text-sm transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:scale-[1.02] active:scale-[0.98]"
                       >
                         {editingSermon ? "Update" : "Create"} Sermon
                       </Button>
@@ -1350,11 +1358,11 @@ export default function AdminDashboardPage() {
               </Dialog>
             </div>
 
-            <Card className="border-border shadow-lg overflow-hidden">
+            <div className="rounded-2xl border border-border/50 overflow-hidden">
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
-                    <TableRow>
+                    <TableRow className="bg-muted/50">
                       <TableHead>Title</TableHead>
                       <TableHead>Preacher</TableHead>
                       <TableHead>Service Day</TableHead>
@@ -1398,16 +1406,14 @@ export default function AdminDashboardPage() {
                           <div className="flex items-center justify-end gap-2">
                             <Button
                               size="icon"
-                              variant="ghost"
-                              className="h-8 w-8 hover:bg-primary/20 hover:text-primary"
+                              className="p-2 rounded-lg hover:bg-primary/10 hover:text-primary transition-colors text-muted-foreground"
                               onClick={() => openEditSermonDialog(sermon)}
                             >
                               <Edit2 className="h-4 w-4" />
                             </Button>
                             <Button
                               size="icon"
-                              variant="ghost"
-                              className="h-8 w-8 hover:bg-destructive/20 hover:text-destructive"
+                              className="p-2 rounded-lg hover:bg-destructive/10 hover:text-destructive transition-colors text-muted-foreground"
                               onClick={() => handleDeleteSermon(sermon.id)}
                             >
                               <Trash2 className="h-4 w-4" />
@@ -1419,27 +1425,27 @@ export default function AdminDashboardPage() {
                   </TableBody>
                 </Table>
               </div>
-            </Card>
+            </div>
           </TabsContent>
 
           {/* Announcements Tab */}
           <TabsContent value="announcements" className="mt-0 space-y-6">
             <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
               <div>
-                <h2 className="text-3xl font-bold text-foreground">Announcement Management</h2>
+                <h2 className="font-serif text-2xl xs:text-3xl font-bold tracking-tight">Announcement Management</h2>
                 <p className="text-muted-foreground mt-1">Create graphic or text-only announcements</p>
               </div>
               <Dialog open={announcementDialogOpen} onOpenChange={setAnnouncementDialogOpen}>
                 <DialogTrigger asChild>
                   <Button
-                    className="bg-primary text-primary-foreground border-0 shadow-lg hover:bg-primary/90 transition-all"
+                    className="bg-[#FDFBF7] text-[#050505] hover:bg-[#F3F0E6] h-10 rounded-lg font-medium text-sm transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:scale-[1.02] active:scale-[0.98]"
                     onClick={openAddAnnouncementDialog}
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     New Announcement
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="bg-background/95 backdrop-blur-xl border-border max-w-3xl max-h-[90vh] overflow-y-auto">
+                <DialogContent className="max-w-[calc(100vw-16px)] xs:max-w-lg sm:max-w-2xl lg:max-w-3xl max-h-[90dvh] overflow-y-auto rounded-2xl border-border/50 shadow-2xl">
                   <DialogHeader>
                     <DialogTitle className="text-2xl text-foreground">
                       {editingAnnouncement ? "Edit Announcement" : "Create New Announcement"}
@@ -1455,7 +1461,7 @@ export default function AdminDashboardPage() {
                         value={announcementForm.title}
                         onChange={(e) => setAnnouncementForm({ ...announcementForm, title: e.target.value })}
                         placeholder="Holiday Service Schedule"
-                        className="bg-background/50 border-border focus:border-primary text-foreground placeholder:text-muted-foreground"
+                        className="bg-background/50 border-border/60 focus:border-primary/50 text-foreground placeholder:text-muted-foreground rounded-xl"
                       />
                     </div>
 
@@ -1562,7 +1568,7 @@ export default function AdminDashboardPage() {
                             value={announcementForm.graphicUrl}
                             onChange={(e) => setAnnouncementForm({ ...announcementForm, graphicUrl: e.target.value })}
                             placeholder="https://example.com/image.jpg"
-                            className="bg-background/50 border-border focus:border-primary text-foreground placeholder:text-muted-foreground"
+                            className="bg-background/50 border-border/60 focus:border-primary/50 text-foreground placeholder:text-muted-foreground rounded-xl"
                           />
                         </div>
 
@@ -1605,7 +1611,7 @@ export default function AdminDashboardPage() {
                         value={announcementForm.contentHtml}
                         onChange={(e) => setAnnouncementForm({ ...announcementForm, contentHtml: e.target.value })}
                         placeholder="Announcement content..."
-                        className="bg-background/50 border-border focus:border-primary text-foreground placeholder:text-muted-foreground min-h-[120px]"
+                        className="bg-background/50 border-border/60 focus:border-primary/50 text-foreground placeholder:text-muted-foreground min-h-[120px] rounded-xl"
                       />
                     </div>
 
@@ -1616,7 +1622,7 @@ export default function AdminDashboardPage() {
                           type="date"
                           value={announcementForm.publishedAt}
                           onChange={(e) => setAnnouncementForm({ ...announcementForm, publishedAt: e.target.value })}
-                          className="bg-background/50 border-border focus:border-primary text-foreground"
+                          className="bg-background/50 border-border/60 focus:border-primary/50 text-foreground rounded-xl"
                         />
                       </div>
                       <div>
@@ -1625,7 +1631,7 @@ export default function AdminDashboardPage() {
                           type="date"
                           value={announcementForm.expiresAt}
                           onChange={(e) => setAnnouncementForm({ ...announcementForm, expiresAt: e.target.value })}
-                          className="bg-background/50 border-border focus:border-primary text-foreground"
+                          className="bg-background/50 border-border/60 focus:border-primary/50 text-foreground rounded-xl"
                         />
                       </div>
                     </div>
@@ -1646,7 +1652,7 @@ export default function AdminDashboardPage() {
                     <div className="flex gap-3 pt-4">
                       <Button
                         onClick={handleSaveAnnouncement}
-                        className="flex-1 bg-primary text-primary-foreground border-0 shadow-lg hover:bg-primary/90"
+                        className="flex-1 bg-[#FDFBF7] text-[#050505] hover:bg-[#F3F0E6] h-10 rounded-lg font-medium text-sm transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:scale-[1.02] active:scale-[0.98]"
                       >
                         {editingAnnouncement ? "Update" : "Create"} Announcement
                       </Button>
@@ -1754,7 +1760,7 @@ export default function AdminDashboardPage() {
           <TabsContent value="subscribers" className="mt-0 space-y-6">
             <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
               <div>
-                <h2 className="text-3xl font-bold text-foreground">Newsletter Subscribers</h2>
+                <h2 className="font-serif text-2xl xs:text-3xl font-bold tracking-tight">Newsletter Subscribers</h2>
                 <p className="text-muted-foreground mt-1">Manage your mailing list</p>
               </div>
               <Button
@@ -1789,11 +1795,11 @@ export default function AdminDashboardPage() {
               </CardContent>
             </Card>
 
-            <Card className="bg-card/20 backdrop-blur-xl border-border shadow-xl overflow-hidden">
+            <div className="rounded-2xl border border-border/50 overflow-hidden">
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
-                    <TableRow className="border-border hover:bg-transparent">
+                    <TableRow className="bg-muted/50 border-border hover:bg-muted/50">
                       <TableHead className="text-muted-foreground">Name</TableHead>
                       <TableHead className="text-muted-foreground">Email</TableHead>
                       <TableHead className="text-muted-foreground">Preferred Service</TableHead>
@@ -1812,7 +1818,7 @@ export default function AdminDashboardPage() {
                               {subscriber.preferredServiceDay === 'sun' ? 'Sunday' : subscriber.preferredServiceDay === 'tue' ? 'Tuesday' : 'Friday'}
                             </span>
                           ) : (
-                            <span className="text-muted-foreground">—</span>
+                            <span className="text-muted-foreground">None</span>
                           )}
                         </TableCell>
                         <TableCell className="text-muted-foreground">{new Date(subscriber.subscribedAt).toLocaleDateString()}</TableCell>
@@ -1832,27 +1838,27 @@ export default function AdminDashboardPage() {
                   </TableBody>
                 </Table>
               </div>
-            </Card>
+            </div>
           </TabsContent>
 
           {/* Worship & Prayer Tab */}
           <TabsContent value="worship-prayer" className="mt-0 space-y-6">
             <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
               <div>
-                <h2 className="text-3xl font-bold text-foreground">Worship & Prayer</h2>
+                <h2 className="font-serif text-2xl xs:text-3xl font-bold tracking-tight">Worship & Prayer</h2>
                 <p className="text-muted-foreground mt-1">Manage worship sessions and prayer content</p>
               </div>
               <Dialog open={worshipPrayerDialogOpen} onOpenChange={setWorshipPrayerDialogOpen}>
                 <DialogTrigger asChild>
                   <Button
-                    className="bg-primary text-primary-foreground border-0 shadow-lg hover:bg-primary/90 transition-all"
+                    className="bg-[#FDFBF7] text-[#050505] hover:bg-[#F3F0E6] h-10 rounded-lg font-medium text-sm transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:scale-[1.02] active:scale-[0.98]"
                     onClick={openAddWorshipPrayerDialog}
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     Add New Item
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="bg-background border-border max-w-3xl max-h-[90vh] overflow-y-auto">
+                <DialogContent className="max-w-[calc(100vw-16px)] xs:max-w-lg sm:max-w-2xl lg:max-w-3xl max-h-[90dvh] overflow-y-auto rounded-2xl border-border/50 shadow-2xl">
                   <DialogHeader>
                     <DialogTitle className="text-2xl text-foreground">
                       {editingWorshipPrayer ? "Edit Item" : "Add New Item"}
@@ -1868,13 +1874,14 @@ export default function AdminDashboardPage() {
                         value={worshipPrayerForm.title}
                         onChange={(e) => setWorshipPrayerForm({ ...worshipPrayerForm, title: e.target.value })}
                         placeholder="Sunday Morning Worship"
+                        className="rounded-xl border-border/60 focus:border-primary/50"
                       />
                     </div>
 
                     <div>
                       <Label className="mb-2 block">Category *</Label>
                       <Select value={worshipPrayerForm.category} onValueChange={(value: 'worship' | 'prayer') => setWorshipPrayerForm({ ...worshipPrayerForm, category: value })}>
-                        <SelectTrigger>
+                        <SelectTrigger className="rounded-xl border-border/60 focus:border-primary/50">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -1893,6 +1900,7 @@ export default function AdminDashboardPage() {
                         value={worshipPrayerForm.videoUrl}
                         onChange={(e) => setWorshipPrayerForm({ ...worshipPrayerForm, videoUrl: e.target.value })}
                         placeholder="https://www.youtube.com/watch?v=..."
+                        className="rounded-xl border-border/60 focus:border-primary/50"
                       />
                     </div>
 
@@ -1903,6 +1911,7 @@ export default function AdminDashboardPage() {
                           value={worshipPrayerForm.startTime}
                           onChange={(e) => setWorshipPrayerForm({ ...worshipPrayerForm, startTime: e.target.value })}
                           placeholder="0:00"
+                          className="rounded-xl border-border/60 focus:border-primary/50"
                         />
                       </div>
                       <div>
@@ -1911,6 +1920,7 @@ export default function AdminDashboardPage() {
                           value={worshipPrayerForm.endTime}
                           onChange={(e) => setWorshipPrayerForm({ ...worshipPrayerForm, endTime: e.target.value })}
                           placeholder="45:30"
+                          className="rounded-xl border-border/60 focus:border-primary/50"
                         />
                       </div>
                     </div>
@@ -1921,7 +1931,7 @@ export default function AdminDashboardPage() {
                         value={worshipPrayerForm.lyrics}
                         onChange={(e) => setWorshipPrayerForm({ ...worshipPrayerForm, lyrics: e.target.value })}
                         placeholder="Enter lyrics or description..."
-                        className="min-h-[100px]"
+                        className="min-h-[100px] rounded-xl border-border/60 focus:border-primary/50"
                       />
                     </div>
 
@@ -1931,14 +1941,14 @@ export default function AdminDashboardPage() {
                         value={worshipPrayerForm.chordChart}
                         onChange={(e) => setWorshipPrayerForm({ ...worshipPrayerForm, chordChart: e.target.value })}
                         placeholder="Paste chord chart content..."
-                        className="min-h-[100px] font-mono"
+                        className="min-h-[100px] font-mono rounded-xl border-border/60 focus:border-primary/50"
                       />
                     </div>
 
                     <div className="flex gap-3 pt-4">
                       <Button
                         onClick={handleSaveWorshipPrayer}
-                        className="flex-1 bg-primary text-primary-foreground border-0 shadow-lg hover:bg-primary/90"
+                        className="flex-1 bg-[#FDFBF7] text-[#050505] hover:bg-[#F3F0E6] h-10 rounded-lg font-medium text-sm transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:scale-[1.02] active:scale-[0.98]"
                       >
                         {editingWorshipPrayer ? "Update" : "Create"} Item
                       </Button>
@@ -2023,7 +2033,7 @@ export default function AdminDashboardPage() {
           {/* Settings Tab */}
           <TabsContent value="settings" className="mt-0 space-y-6">
             <div>
-              <h2 className="text-3xl font-bold text-foreground mb-2">Site Settings</h2>
+              <h2 className="font-serif text-2xl xs:text-3xl font-bold tracking-tight mb-2">Site Settings</h2>
               <p className="text-muted-foreground">Configure your church website settings</p>
             </div>
 
@@ -2037,32 +2047,32 @@ export default function AdminDashboardPage() {
                   <div>
                     <Label className="text-foreground mb-2 block">Church Name</Label>
                     <Input
-                      className="bg-background/50 border-border focus:border-primary text-foreground"
+                      className="bg-background/50 border-border/60 focus:border-primary/50 text-foreground rounded-xl"
                     />
                   </div>
                   <div>
                     <Label className="text-foreground mb-2 block">Email</Label>
                     <Input
                       defaultValue="info@otpchurch.org"
-                      className="bg-background/50 border-border focus:border-primary text-foreground"
+                      className="bg-background/50 border-border/60 focus:border-primary/50 text-foreground rounded-xl"
                     />
                   </div>
                   <div>
                     <Label className="text-foreground mb-2 block">Phone</Label>
                     <Input
                       defaultValue="+1 (234) 567-890"
-                      className="bg-background/50 border-border focus:border-primary text-foreground"
+                      className="bg-background/50 border-border/60 focus:border-primary/50 text-foreground rounded-xl"
                     />
                   </div>
                   <div>
                     <Label className="text-foreground mb-2 block">Location</Label>
                     <Input
                       defaultValue="123 Church Street, City, Country"
-                      className="bg-background/50 border-border focus:border-primary text-foreground"
+                      className="bg-background/50 border-border/60 focus:border-primary/50 text-foreground rounded-xl"
                     />
                   </div>
                 </div>
-                <Button className="bg-primary text-primary-foreground border-0 shadow-lg hover:bg-primary/90">
+                <Button className="bg-white text-black hover:bg-white/90 h-10 rounded-lg font-medium text-sm transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:scale-[1.02] active:scale-[0.98]">
                   Save Changes
                 </Button>
               </CardContent>
@@ -2072,7 +2082,7 @@ export default function AdminDashboardPage() {
           {/* Analytics Tab */}
           <TabsContent value="analytics" className="mt-0 space-y-6">
             <div>
-              <h2 className="text-3xl font-bold text-foreground">Analytics Dashboard</h2>
+              <h2 className="font-serif text-2xl xs:text-3xl font-bold tracking-tight">Analytics Dashboard</h2>
               <p className="text-muted-foreground mt-1">Track website traffic and content engagement</p>
             </div>
 
@@ -2084,7 +2094,7 @@ export default function AdminDashboardPage() {
               <>
                 {/* Traffic Stats Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  <Card className="bg-gradient-to-br from-blue-500/10 to-cyan-500/5 border-cyan-500/20">
+                  <Card className="bg-[#050505] border border-white/10">
                     <CardHeader className="pb-2">
                       <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                         <Eye className="h-4 w-4" />
@@ -2099,7 +2109,7 @@ export default function AdminDashboardPage() {
                     </CardContent>
                   </Card>
 
-                  <Card className="bg-gradient-to-br from-purple-500/10 to-pink-500/5 border-purple-500/20">
+                  <Card className="bg-[#050505] border border-white/10">
                     <CardHeader className="pb-2">
                       <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                         <Users className="h-4 w-4" />
@@ -2114,7 +2124,7 @@ export default function AdminDashboardPage() {
                     </CardContent>
                   </Card>
 
-                  <Card className="bg-gradient-to-br from-emerald-500/10 to-green-500/5 border-emerald-500/20 relative">
+                  <Card className="bg-[#050505] border border-white/10 relative">
                     <CardHeader className="pb-2">
                       <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                         <Activity className="h-4 w-4" />
@@ -2136,7 +2146,7 @@ export default function AdminDashboardPage() {
 
                 {/* Engagement Stats Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                  <Card className="bg-gradient-to-br from-pink-500/10 to-red-500/5 border-pink-500/20">
+                  <Card className="bg-[#050505] border border-white/10">
                     <CardHeader className="pb-2">
                       <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                         <Heart className="h-4 w-4" />
@@ -2150,7 +2160,7 @@ export default function AdminDashboardPage() {
                     </CardContent>
                   </Card>
 
-                  <Card className="bg-gradient-to-br from-green-500/10 to-emerald-500/5 border-green-500/20">
+                  <Card className="bg-[#050505] border border-white/10">
                     <CardHeader className="pb-2">
                       <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                         <MessageCircle className="h-4 w-4" />
@@ -2164,7 +2174,7 @@ export default function AdminDashboardPage() {
                     </CardContent>
                   </Card>
 
-                  <Card className="bg-gradient-to-br from-orange-500/10 to-amber-500/5 border-orange-500/20">
+                  <Card className="bg-[#050505] border border-white/10">
                     <CardHeader className="pb-2">
                       <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                         <TrendingUp className="h-4 w-4" />
@@ -2179,7 +2189,7 @@ export default function AdminDashboardPage() {
                     </CardContent>
                   </Card>
 
-                  <Card className="bg-gradient-to-br from-indigo-500/10 to-blue-500/5 border-indigo-500/20">
+                  <Card className="bg-[#050505] border border-white/10">
                     <CardHeader className="pb-2">
                       <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                         <Clock className="h-4 w-4" />
@@ -2275,9 +2285,10 @@ export default function AdminDashboardPage() {
                   </CardHeader>
                   <CardContent>
                     {sermonAnalytics.length > 0 ? (
+                      <div className="rounded-2xl border border-border/50 overflow-hidden">
                       <Table>
                         <TableHeader>
-                          <TableRow>
+                          <TableRow className="bg-muted/50">
                             <TableHead>Sermon Title</TableHead>
                             <TableHead className="text-center">Views</TableHead>
                             <TableHead className="text-center">Likes</TableHead>
@@ -2310,6 +2321,7 @@ export default function AdminDashboardPage() {
                           ))}
                         </TableBody>
                       </Table>
+                      </div>
                     ) : (
                       <p className="text-sm text-muted-foreground text-center py-4">No sermon engagement data yet</p>
                     )}
@@ -2322,7 +2334,7 @@ export default function AdminDashboardPage() {
           {/* Comments Tab */}
           <TabsContent value="comments" className="mt-0 space-y-6">
             <div>
-              <h2 className="text-3xl font-bold text-foreground">Comment Moderation</h2>
+              <h2 className="font-serif text-2xl xs:text-3xl font-bold tracking-tight">Comment Moderation</h2>
               <p className="text-muted-foreground mt-1">Review and approve pending comments</p>
             </div>
           
@@ -2392,3 +2404,4 @@ export default function AdminDashboardPage() {
     </main>
   );
 }
+
