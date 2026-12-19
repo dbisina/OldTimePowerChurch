@@ -13,6 +13,7 @@ export const serviceDayNames: Record<ServiceDay, string> = {
   fri: "Spirit Empowerment Service (Friday)",
 };
 
+// Every table has row security on: the server's database role bypasses it, Supabase's public data API does not.
 // Users table
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -22,7 +23,7 @@ export const users = pgTable("users", {
   role: text("role").notNull().default("editor"), // admin, editor, viewer
   lastLogin: timestamp("last_login"),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}).enableRLS();
 
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
@@ -71,7 +72,7 @@ export const sermons = pgTable("sermons", {
   createdBy: varchar("created_by").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}).enableRLS();
 
 export const insertSermonSchema = createInsertSchema(sermons).omit({
   id: true,
@@ -99,7 +100,7 @@ export const announcements = pgTable("announcements", {
   showOnHome: boolean("show_on_home").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}).enableRLS();
 
 export const insertAnnouncementSchema = createInsertSchema(announcements).omit({
   id: true,
@@ -122,7 +123,7 @@ export const subscribers = pgTable("subscribers", {
   unsubscribeToken: varchar("unsubscribe_token").default(sql`gen_random_uuid()`),
   subscribedAt: timestamp("subscribed_at").defaultNow(),
   unsubscribedAt: timestamp("unsubscribed_at"),
-});
+}).enableRLS();
 
 export const insertSubscriberSchema = createInsertSchema(subscribers).omit({
   id: true,
@@ -146,7 +147,7 @@ export const worshipPrayer = pgTable("worship_prayer", {
   attachments: text("attachments").array(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}).enableRLS();
 
 export const insertWorshipPrayerSchema = createInsertSchema(worshipPrayer).omit({
   id: true,
@@ -169,7 +170,7 @@ export const comments = pgTable("comments", {
   reply: text("reply"), // answer posted by the church
   repliedAt: timestamp("replied_at"),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}).enableRLS();
 
 export const insertCommentSchema = createInsertSchema(comments).omit({
   id: true,
@@ -189,7 +190,7 @@ export const likes = pgTable("likes", {
   sermonId: varchar("sermon_id").notNull().references(() => sermons.id, { onDelete: "cascade" }),
   visitorId: text("visitor_id").notNull(), // Cookie-based identifier for anonymous likes
   createdAt: timestamp("created_at").defaultNow(),
-});
+}).enableRLS();
 
 export const insertLikeSchema = createInsertSchema(likes).omit({
   id: true,
@@ -210,7 +211,7 @@ export const pageViews = pgTable("page_views", {
   referrer: text("referrer"),
   country: text("country"),
   viewedAt: timestamp("viewed_at").defaultNow(),
-});
+}).enableRLS();
 
 export const insertPageViewSchema = createInsertSchema(pageViews).omit({
   id: true,
@@ -232,7 +233,7 @@ export const messages = pgTable("messages", {
   isPrivate: boolean("is_private").notNull().default(false),
   status: text("status").notNull().default("unread"), // unread, read, archived
   createdAt: timestamp("created_at").defaultNow(),
-});
+}).enableRLS();
 
 export const insertMessageSchema = z.object({
   reason: z.enum(["visit", "prayer", "other"]),
@@ -252,7 +253,7 @@ export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
   value: jsonb("value").notNull(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}).enableRLS();
 
 export const siteSettingsSchema = z.object({
   email: z.string().trim().max(200).default(""),
@@ -306,7 +307,7 @@ export const teachings = pgTable("teachings", {
   viewCount: integer("view_count").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}).enableRLS();
 
 const optionalText = (max: number) => z.string().trim().max(max).nullish();
 
